@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 文章服务实现
@@ -390,7 +391,13 @@ public class ArticleServiceImpl implements ArticleService {
     /**
      * 文章浏览量+1（写入Redis，定时同步MySQL）
      */
-    public void incrementViewCount(Long articleId) {
+    public void incrementViewCount(Long articleId, String viewerKey) {
+        // 防刷去重：同一访客（无身份时按 IP）在 30 分钟内重复刷新只计一次
+        String dedupKey = "article:viewDedup:" + articleId + ":" + viewerKey;
+        Boolean first = redisTemplate.opsForValue().setIfAbsent(dedupKey, "1", 30, TimeUnit.MINUTES);
+        if (!Boolean.TRUE.equals(first)) {
+            return;
+        }
         redisTemplate.opsForHash().increment(VIEW_COUNT_KEY, articleId.toString(), 1);
     }
 

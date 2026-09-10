@@ -173,7 +173,20 @@ public class GlobalExceptionHandler {
             return Result.error(constraintMessage);
         }
         log.error("未知异常（{}）：", ex.getClass().getName(), ex);
-        return Result.error(MessageConstant.UNKNOWN_ERROR + "：" + ex.getClass().getSimpleName());
+        // 不把内部异常类名回显给客户端，细节只留在服务端日志
+        return Result.error(MessageConstant.UNKNOWN_ERROR);
+    }
+
+    /**
+     * 参数校验异常：如分页参数超出上限
+     * @param ex 参数异常
+     * @return 错误提示
+     */
+    @ExceptionHandler
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result illegalArgumentExceptionHandler(IllegalArgumentException ex){
+        log.warn("参数异常：{}", ex.getMessage());
+        return Result.error(ex.getMessage());
     }
 
     /**

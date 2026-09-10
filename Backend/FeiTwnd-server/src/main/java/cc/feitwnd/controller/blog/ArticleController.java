@@ -4,8 +4,11 @@ import cc.feitwnd.annotation.RateLimit;
 import cc.feitwnd.result.PageResult;
 import cc.feitwnd.result.Result;
 import cc.feitwnd.service.article.ArticleService;
+import cc.feitwnd.service.visitor.VisitorTokenService;
+import cc.feitwnd.utils.IpUtil;
 import cc.feitwnd.vo.ArticleArchiveVO;
 import cc.feitwnd.vo.BlogArticleDetailVO;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -25,6 +28,9 @@ public class ArticleController {
     private ArticleService articleService;
 
     @Autowired
+    private VisitorTokenService visitorTokenService;
+
+    @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
     private static final String VIEW_COUNT_KEY = "article:viewCount";
@@ -41,15 +47,20 @@ public class ArticleController {
     }
 
     /**
-     * 根据slug获取文章详情（浏览量+1）
+     * 根据slug获取文章详情（浏览量+1，按访客/IP 去重防刷）
      */
     @GetMapping("/detail/{slug}")
-    public Result<BlogArticleDetailVO> getBySlug(@PathVariable String slug) {
+    @RateLimit(type = RateLimit.Type.IP, tokens = 60, burstCapacity = 90,
+            timeWindow = 1, timeUnit = java.util.concurrent.TimeUnit.MINUTES,
+            message = "访问过于频繁，请稍后再试")
+    public Result<BlogArticleDetailVO> getBySlug(@PathVariable String slug, HttpServletRequest request) {
         log.info("博客端获取文章详情: slug={}", slug);
         // 先从缓存获取文章详情（避免冗余DB查询）
         BlogArticleDetailVO articleDetail = articleService.getBySlug(slug);
-        // 浏览量+1（写入Redis，基于文章ID，不再需要额外查库）
-        articleService.incrementViewCount(articleDetail.getId());
+        // 浏览量+1：按访客身份（无身份时按 IP）在时间窗口内去重，避免被脚本刷量
+        Long visitorId = visitorTokenService.resolveVisitorIdOrNull(request);
+        String viewerKey = visitorId != null ? "v" + visitorId : IpUtil.getClientIp(request);
+        articleService.incrementViewCount(articleDetail.getId(), viewerKey);
         // 合并Redis中尚未同步到MySQL的浏览量增量，展示实时浏览数
         Object pending = redisTemplate.opsForHash().get(VIEW_COUNT_KEY, articleDetail.getId().toString());
         if (pending != null) {

@@ -72,6 +72,9 @@ feitwnd:
   visitor:
     verify-code: ${VISITOR_VERIFY_CODE}
     cookie-domain: ${VISITOR_COOKIE_DOMAIN:}
+  cors:
+    # 跨域白名单，逗号分隔；留空表示关闭跨域（同源反代部署无需配置）
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
   image:
     compress:
       enabled: ${IMAGE_COMPRESS_ENABLED:true}

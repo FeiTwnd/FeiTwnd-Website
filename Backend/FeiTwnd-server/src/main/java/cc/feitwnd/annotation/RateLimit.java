@@ -16,9 +16,9 @@ public @interface RateLimit {
     Type type() default Type.IP;
 
     /**
-     * 每秒令牌数
+     * 每个时间窗口允许的请求数（令牌数），必须是正整数
      */
-    double tokens() default 10.0;
+    int tokens() default 10;
 
     /**
      * 突发容量

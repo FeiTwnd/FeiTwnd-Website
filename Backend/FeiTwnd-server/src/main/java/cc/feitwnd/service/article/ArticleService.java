@@ -87,9 +87,11 @@ public interface ArticleService {
     List<BlogArticleDetailVO> getContentsBySlugs(List<String> slugs);
 
     /**
-     * 文章浏览量+1（写入Redis，基于文章ID）
+     * 文章浏览量+1（写入Redis，基于文章ID；同一访客/IP 在时间窗口内只计一次）
+     * @param articleId 文章ID
+     * @param viewerKey 访客标识（访客ID或IP）
      */
-    void incrementViewCount(Long articleId);
+    void incrementViewCount(Long articleId, String viewerKey);
 
     /**
      * 根据分类ID获取已发布文章列表（分页）

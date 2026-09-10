@@ -92,6 +92,10 @@ feitwnd:
     cookie-name: feitwnd_visitor   #身份Cookie名，一般不用改
     cookie-domain:                 #留空=仅当前域名生效；多个子站共享同一访客身份时填 .yourdomain.com
     cookie-max-age-days: 400       #身份Cookie有效期(天)，主流浏览器上限约400天
+  # 跨域白名单：本项目前端通过同源 /api 反代访问后端，默认留空即关闭跨域
+  # 只有前后端分域部署时才需要配置，例如 https://blog.example.com,https://admin.example.com
+  cors:
+    allowed-origins:
   image:
     compress:
       enabled: true           # 是否启用图片压缩

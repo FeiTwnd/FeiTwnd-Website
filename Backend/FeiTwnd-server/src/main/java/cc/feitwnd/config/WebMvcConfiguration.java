@@ -2,6 +2,7 @@ package cc.feitwnd.config;
 
 import cc.feitwnd.interceptor.JwtTokenAdminInterceptor;
 import cc.feitwnd.json.JacksonObjectMapper;
+import cc.feitwnd.properties.CorsProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,11 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
 
     @Autowired
     private JwtTokenAdminInterceptor jwtTokenAdminInterceptor;
+    @Autowired
+    private CorsProperties corsProperties;
+
+    /** 单页查询上限，防止公开接口被一次性拉取超大结果集 */
+    private static final int MAX_PAGE_SIZE = 100;
 
     /**
      * 注册自定义拦截器
@@ -46,20 +52,46 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
                 return true;
             }
         }).addPathPatterns("/admin/**", "/blog/**","/cv/**","/home/**");
+
+        // 分页参数保护：限制 pageSize 上限，避免公开接口被一次拉取百万级数据导致资源耗尽
+        registry.addInterceptor(new HandlerInterceptor() {
+            @Override
+            public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+                String pageSize = request.getParameter("pageSize");
+                if (pageSize != null && !pageSize.isBlank()) {
+                    int size;
+                    try {
+                        size = Integer.parseInt(pageSize.trim());
+                    } catch (NumberFormatException e) {
+                        throw new IllegalArgumentException("pageSize 必须是数字");
+                    }
+                    if (size < 1 || size > MAX_PAGE_SIZE) {
+                        throw new IllegalArgumentException("pageSize 必须在 1-" + MAX_PAGE_SIZE + " 之间");
+                    }
+                }
+                return true;
+            }
+        }).addPathPatterns("/**");
     }
 
     /**
-     * 配置跨域支持
-     * @param registry
+     * 配置跨域支持：默认关闭，仅在显式配置白名单时开启，且不允许携带凭据
+     * @param registry 跨域注册器
      */
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        List<String> allowedOrigins = corsProperties.getAllowedOrigins();
+        if (allowedOrigins == null || allowedOrigins.isEmpty()) {
+            log.info("未配置 feitwnd.cors.allowed-origins，跨域访问已关闭（同源反代部署无需跨域）");
+            return;
+        }
         registry.addMapping("/**")
-                .allowedOriginPatterns("*")  // 允许所有源，或指定域名
-                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")  // 允许的HTTP方法
+                .allowedOrigins(allowedOrigins.toArray(new String[0]))
+                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
-                .allowCredentials(true)
-                .maxAge(3600);  // 预检请求缓存时间
+                // 身份凭证走同源 Cookie / Authorization 头，跨域不需要携带凭据
+                .allowCredentials(false)
+                .maxAge(3600);
     }
 
     /**
