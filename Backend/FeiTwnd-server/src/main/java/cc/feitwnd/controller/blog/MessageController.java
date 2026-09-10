@@ -41,16 +41,19 @@ public class MessageController {
         // 验证访客身份，覆盖DTO中的visitorId，防止伪造
         Long visitorId = visitorTokenService.resolveVisitorId(request);
         messageDTO.setVisitorId(visitorId);
-        log.info("访客提交留言: {}", messageDTO);
+        // 不打印 DTO：其中含访客邮箱/QQ
+        log.info("访客提交留言, nickname={}, parentId={}", messageDTO.getNickname(), messageDTO.getParentId());
         messageService.submitMessage(messageDTO, request);
         return Result.success();
     }
 
     /**
-     * 获取留言列表（树形结构，含当前访客的未审核留言）
+     * 获取留言列表（树形结构，含当前访客自己的未审核留言）
+     * 访客身份由服务端从第一方 Cookie 解析，不接受前端传入的 visitorId，避免越权读取他人未审核内容
      */
     @GetMapping
-    public Result<List<MessageVO>> getMessageTree(@RequestParam(required = false) Long visitorId) {
+    public Result<List<MessageVO>> getMessageTree(HttpServletRequest request) {
+        Long visitorId = visitorTokenService.resolveVisitorIdOrNull(request);
         log.info("博客端获取留言树: visitorId={}", visitorId);
         List<MessageVO> messageTree = messageService.getMessageTree(visitorId);
         return Result.success(messageTree);
