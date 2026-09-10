@@ -296,6 +296,8 @@ npx eas-cli build -p android --profile preview
 
 ## 生产部署
 
+> 已有环境升级请先阅读 [docs/upgrade-guide.md](docs/upgrade-guide.md)（数据库迁移、配置新增、Nginx 调整与行为变更）。
+
 ### 后端打包
 
 ```bash
