@@ -190,7 +190,8 @@ onMounted(() => {
         <el-table-column type="selection" width="48" />
         <el-table-column label="留言内容" min-width="280" show-overflow-tooltip>
           <template #default="{ row }">
-            <div class="msg-content" v-html="row.contentHtml || row.content" />
+            <div v-if="row.contentHtml" class="msg-content" v-html="row.contentHtml" />
+            <div v-else class="msg-content">{{ row.content }}</div>
           </template>
         </el-table-column>
         <el-table-column prop="nickname" label="昵称" width="110" />
@@ -278,7 +279,8 @@ onMounted(() => {
           fmtDate(detailRow.createTime)
         }}</el-descriptions-item>
         <el-descriptions-item label="留言内容" :span="2">
-          <div v-html="detailRow.contentHtml || detailRow.content || '-'" />
+          <div v-if="detailRow.contentHtml" v-html="detailRow.contentHtml" />
+          <div v-else>{{ detailRow.content || '-' }}</div>
         </el-descriptions-item>
       </el-descriptions>
       <template #footer>

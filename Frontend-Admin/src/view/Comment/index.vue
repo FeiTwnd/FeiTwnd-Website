@@ -316,7 +316,8 @@ onMounted(() => {
           detailRow.userAgentBrowser ?? '-'
         }}</el-descriptions-item>
         <el-descriptions-item label="评论内容" :span="2">
-          <div v-html="detailRow.contentHtml || detailRow.content || '-'" />
+          <div v-if="detailRow.contentHtml" v-html="detailRow.contentHtml" />
+          <div v-else>{{ detailRow.content || '-' }}</div>
         </el-descriptions-item>
       </el-descriptions>
       <template #footer>
