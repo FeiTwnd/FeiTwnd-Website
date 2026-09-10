@@ -412,6 +412,8 @@ Docker 部署通过 `.env` 的 `VISITOR_COOKIE_DOMAIN` 配置。
 
 ### Nginx 配置参考
 
+> 抗流量攻击（防盗刷 / CC / DDoS）的分层加固方案、Nginx 限速与真实 IP 还原配置见 [docs/anti-flood-hardening.md](docs/anti-flood-hardening.md)。
+
 > 注意：上传大尺寸相机原图时，Nginx 请求体上限（`client_max_body_size`，http 层或站点层）需不小于 Spring 的 `multipart.max-file-size`（默认 60MB），否则图片会在 Nginx 层被直接 413 拒绝。
 
 ```nginx
