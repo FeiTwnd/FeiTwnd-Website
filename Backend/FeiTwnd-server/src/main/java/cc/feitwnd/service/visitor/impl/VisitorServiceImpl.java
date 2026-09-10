@@ -12,7 +12,6 @@ import cc.feitwnd.service.visitor.AsyncVisitorService;
 import cc.feitwnd.service.visitor.BlockService;
 import cc.feitwnd.service.visitor.FingerprintService;
 import cc.feitwnd.service.visitor.VisitorService;
-import cc.feitwnd.service.visitor.VisitorTokenService;
 import cc.feitwnd.utils.IpUtil;
 import cc.feitwnd.vo.VisitorRecordVO;
 import com.github.pagehelper.Page;
@@ -62,8 +61,6 @@ public class VisitorServiceImpl implements VisitorService {
     private FingerprintService fingerprintService;
     @Autowired
     private BlockService blockService;
-    @Autowired
-    private VisitorTokenService visitorTokenService;
     @Autowired
     private VisitorProperties visitorProperties;
 
@@ -148,7 +145,6 @@ public class VisitorServiceImpl implements VisitorService {
                 .visitorFingerprint(fingerprint)
                 .sessionId(sessionId)
                 .visitorId(visitor.getId())
-                .visitorToken(visitorTokenService.generateToken(visitor.getId(), fingerprint))
                 .isNewVisitor(visitor.getTotalViews() <= 1)
                 .build();
     }
