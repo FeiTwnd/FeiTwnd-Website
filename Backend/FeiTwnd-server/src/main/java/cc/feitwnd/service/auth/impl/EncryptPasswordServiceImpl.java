@@ -1,37 +1,47 @@
 package cc.feitwnd.service.auth.impl;
 
 import cc.feitwnd.service.auth.EncryptPasswordService;
+import cc.feitwnd.utils.PasswordUtil;
 import org.springframework.stereotype.Service;
-
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 
 @Service
 public class EncryptPasswordServiceImpl implements EncryptPasswordService {
 
     /**
-     * 密码加密
-     * @param password
-     * @param salt
-     * @return
+     * 口令哈希：PBKDF2-HMAC-SHA256
+     * @param password 明文口令
+     * @param salt 盐值
+     * @return 可入库的哈希
      */
-    public String hashPassword(String password, String salt) throws Exception{
-        MessageDigest md = MessageDigest.getInstance("SHA-256");
-        String combined = password + salt;
-        byte[] hash = md.digest(combined.getBytes(StandardCharsets.UTF_8));
-        return bytesToHex(hash);
+    public String hashPassword(String password, String salt) {
+        return PasswordUtil.encode(password, salt);
     }
 
-    //将字节数组转换为十六进制字符串
-    private String bytesToHex(byte[] bytes) {
-        StringBuilder hexString = new StringBuilder();
-        for (byte b : bytes) {
-            String hex = Integer.toHexString(0xff & b);
-            if (hex.length() == 1) {
-                hexString.append('0');
-            }
-            hexString.append(hex);
-        }
-        return hexString.toString();
+    /**
+     * 校验口令，兼容历史单轮 SHA-256 哈希
+     * @param password 明文口令
+     * @param stored 数据库中的哈希
+     * @param salt 历史哈希使用的盐
+     * @return 校验通过返回 true
+     */
+    public boolean verifyPassword(String password, String stored, String salt) {
+        return PasswordUtil.matches(password, stored, salt);
+    }
+
+    /**
+     * 判断历史哈希是否需要升级为 PBKDF2
+     * @param stored 数据库中的哈希
+     * @return 需要升级返回 true
+     */
+    public boolean needsUpgrade(String stored) {
+        return PasswordUtil.needsUpgrade(stored);
+    }
+
+    /**
+     * 生成随机盐
+     * @return 随机盐
+     */
+    public String generateSalt() {
+        return PasswordUtil.generateSalt();
     }
 }

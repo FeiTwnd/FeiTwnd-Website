@@ -81,11 +81,15 @@ public class AdminServiceImpl implements AdminService {
             throw new PasswordErrorException(MessageConstant.PASSWORD_ERROR);
         }
 
-        // 对密码进行加密
-        String hashedPassword = encryptPasswordService.hashPassword(password, admin.getSalt());
-        // 验证密码是否正确
-        if(!hashedPassword.equals(admin.getPassword())){
+        // 校验口令（兼容历史单轮 SHA-256 哈希）
+        if(!encryptPasswordService.verifyPassword(password, admin.getPassword(), admin.getSalt())){
             throw new PasswordErrorException(MessageConstant.PASSWORD_ERROR);
+        }
+
+        // 历史弱哈希在登录成功后透明升级为 PBKDF2，用户无感知
+        if(encryptPasswordService.needsUpgrade(admin.getPassword())){
+            admin.setPassword(encryptPasswordService.hashPassword(password, admin.getSalt()));
+            adminMapper.update(admin);
         }
 
         // 区分游客和管理员校验验证码
