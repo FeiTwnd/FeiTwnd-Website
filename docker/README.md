@@ -261,6 +261,7 @@ server {
 | `EMAIL_FROM` | 是 | 邮件发送者邮箱 | - |
 | `VISITOR_VERIFY_CODE` | 是 | 访客登录验证码 | - |
 | `VISITOR_COOKIE_DOMAIN` | 否 | 访客身份Cookie作用域，多子站共享访客身份时填 `.yourdomain.com` | 留空仅当前域名 |
+| `CORS_ALLOWED_ORIGINS` | 否 | 跨域白名单，逗号分隔的完整来源；同源反代部署留空即关闭跨域 | 留空关闭 |
 | `WEBSITE_TITLE` | 否 | 网站标题 | - |
 | `WEBSITE_HOME` | 否 | 首页地址 | - |
 | `WEBSITE_ADMIN` | 否 | 管理后台地址 | - |
