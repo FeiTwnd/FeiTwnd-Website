@@ -140,7 +140,8 @@ public class MessageServiceImpl implements MessageService {
 
         notifyAdminIfNeeded(messageDTO.getParentId(), messageDTO.getNickname(), messageDTO.getContent());
 
-        log.info("访客提交留言成功: {}", messages);
+        // 不打印实体：其中含访客邮箱/QQ
+        log.info("访客提交留言成功: id={}", messages.getId());
     }
 
     /**

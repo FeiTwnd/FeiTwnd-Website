@@ -300,7 +300,8 @@ public class ArticleCommentServiceImpl implements ArticleCommentService {
         notifyAdminIfNeeded(articleCommentDTO.getParentId(), articleCommentDTO.getNickname(),
                 articleCommentDTO.getContent(), articleCommentDTO.getArticleId());
 
-        log.info("访客提交文章评论成功: {}", articleComments);
+        // 不打印实体：其中含访客邮箱/QQ
+        log.info("访客提交文章评论成功: id={}, articleId={}", articleComments.getId(), articleComments.getArticleId());
     }
 
     /**

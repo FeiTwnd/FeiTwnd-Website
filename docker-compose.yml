@@ -71,8 +71,8 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       REDIS_DATABASE: 0
-      # JWT配置
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-your-jwt-secret-key-change-in-production}
+      # JWT配置（必须显式配置随机密钥，不能沿用示例值）
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY 必须配置为至少32位随机字符串}
       JWT_TTL: ${JWT_TTL:-86400000}
       # 阿里云OSS配置
       ALIOSS_ENDPOINT: ${ALIOSS_ENDPOINT}

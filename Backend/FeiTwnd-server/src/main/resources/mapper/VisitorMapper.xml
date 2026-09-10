@@ -30,7 +30,10 @@
         where id = #{id}
     </update>
     <select id="pageQuery" resultType="cc.feitwnd.entity.Visitors">
-        select * from visitors
+        <!-- 不查询 visitor_key：它是访客唯一身份凭证，不能随管理端列表下发 -->
+        select id, fingerprint, session_id, ip, user_agent, country, province, city, longitude, latitude,
+               first_visit_time, last_visit_time, total_views, is_blocked, expires_at, create_time, update_time
+        from visitors
         <where>
             <if test="country != null">and country like concat('%',#{country},'%')</if>
             <if test="province != null">and province like concat('%',#{province},'%')</if>

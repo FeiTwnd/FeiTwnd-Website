@@ -48,20 +48,19 @@ public class AdminServiceImpl implements AdminService {
             throw new AccountNotFoundException(MessageConstant.ACCOUNT_NOT_FOUND);
         }
         if(admin.getRole() == StatusConstant.DISABLE){
-            // 游客无须邮箱验证码
-            throw new VisitorSendCodeException(MessageConstant.VISITOR_VERIFY_CODE_ERROR
-                    +visitorProperties.getVerifyCode());
+            // 游客无须邮箱验证码；不回显固定验证码，避免任意请求者直接拿到访客登录码
+            throw new VisitorSendCodeException(MessageConstant.VISITOR_VERIFY_CODE_ERROR);
         }
-        // 检查是否可以发送验证码
-        if(!verifyCodeService.canSendCode()){
-            Long cooldown = verifyCodeService.getRemainingCooldown();
+        // 检查是否可以发送验证码（按账号维度，避免全局锁定影响其他管理员）
+        if(!verifyCodeService.canSendCode(username)){
+            Long cooldown = verifyCodeService.getRemainingCooldown(username);
             throw new VerifyCodeCoolDownException("验证码冷却中,请等待"+cooldown+"秒后重试");
         }
         // 生成并保存验证码
         String code = verifyCodeService.generateCode();
         String email = admin.getEmail();
 
-        verifyCodeService.saveCode(code);
+        verifyCodeService.saveCode(username, code);
 
         // 发送验证码
         emailService.sendVerifyCode(email,code);
@@ -78,8 +77,8 @@ public class AdminServiceImpl implements AdminService {
         // 验证用户是否存在
         Admin admin = adminMapper.getByUsername(username);
         if(admin == null){
-            // 账号不存在
-            throw new AccountNotFoundException(MessageConstant.ACCOUNT_NOT_FOUND);
+            // 与密码错误返回同一文案，避免通过错误信息枚举账号
+            throw new PasswordErrorException(MessageConstant.PASSWORD_ERROR);
         }
 
         // 对密码进行加密
@@ -93,25 +92,25 @@ public class AdminServiceImpl implements AdminService {
         if(admin.getRole() == StatusConstant.ENABLE){
             // 管理员需要校验邮箱验证码
 
-            // 检查是否可以校验验证码
-            if(!verifyCodeService.canAttempt()){
-                Long lockRemainingMinutes = verifyCodeService.getLockRemainingMinutes();
+            // 检查是否可以校验验证码（按账号维度）
+            if(!verifyCodeService.canAttempt(username)){
+                Long lockRemainingMinutes = verifyCodeService.getLockRemainingMinutes(username);
                 throw new VerifyCodeLockException(MessageConstant.VERIFY_CODE_LOCK+lockRemainingMinutes+"分钟");
             }
 
             // 校验验证码是否正确
-            boolean isValid = verifyCodeService.verifyCode(adminLoginDTO.getCode());
+            boolean isValid = verifyCodeService.verifyCode(username, adminLoginDTO.getCode());
             if(!isValid){
-                Long remainingAttempts = verifyCodeService.getRemainingAttempts();
+                Long remainingAttempts = verifyCodeService.getRemainingAttempts(username);
                 throw new VerifyCodeErrorException(MessageConstant.VERIFY_CODE_ERROR
                         +",还可以试"+remainingAttempts+"次");
             }
 
         }else{
-            // 游客直接校验固定验证码
-            if(!adminLoginDTO.getCode().equals(visitorProperties.getVerifyCode())){
-                throw new VerifyCodeErrorException(MessageConstant.VERIFY_CODE_ERROR
-                        +",请输入:"+visitorProperties.getVerifyCode());
+            // 游客直接校验固定验证码（不返回验证码本身，避免泄露）
+            if(adminLoginDTO.getCode() == null
+                    || !adminLoginDTO.getCode().equals(visitorProperties.getVerifyCode())){
+                throw new VerifyCodeErrorException(MessageConstant.VERIFY_CODE_ERROR);
             }
         }
 
@@ -212,17 +211,17 @@ public class AdminServiceImpl implements AdminService {
             throw new AccountNotFoundException(MessageConstant.ACCOUNT_NOT_FOUND);
         }
 
-        // 效验邮箱验证码
+        // 效验邮箱验证码（按当前账号维度隔离）
         // 检查是否可以校验验证码
-        if(!verifyCodeService.canAttempt()){
-            Long lockRemainingMinutes = verifyCodeService.getLockRemainingMinutes();
+        if(!verifyCodeService.canAttempt(admin.getUsername())){
+            Long lockRemainingMinutes = verifyCodeService.getLockRemainingMinutes(admin.getUsername());
             throw new VerifyCodeLockException(MessageConstant.VERIFY_CODE_LOCK+lockRemainingMinutes+"分钟");
         }
 
         // 校验验证码是否正确
-        boolean isValid = verifyCodeService.verifyCode(adminChangeEmailDTO.getCode());
+        boolean isValid = verifyCodeService.verifyCode(admin.getUsername(), adminChangeEmailDTO.getCode());
         if(!isValid){
-            Long remainingAttempts = verifyCodeService.getRemainingAttempts();
+            Long remainingAttempts = verifyCodeService.getRemainingAttempts(admin.getUsername());
             throw new VerifyCodeErrorException(MessageConstant.VERIFY_CODE_ERROR
                     +",还可以试"+remainingAttempts+"次");
         }
