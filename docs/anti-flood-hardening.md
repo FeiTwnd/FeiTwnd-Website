@@ -90,6 +90,10 @@ server {
         limit_req  zone=perip_api burst=5 nodelay;
         limit_conn conn_perip 10;
         proxy_pass http://127.0.0.1:5922/;
+        # 清空客户端可伪造的 CDN 头，后端只信任下面注入的 X-Real-IP
+        proxy_set_header CF-Connecting-IP "";
+        proxy_set_header True-Client-IP "";
+        proxy_set_header Ali-CDN-Real-IP "";
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_http_version 1.1;

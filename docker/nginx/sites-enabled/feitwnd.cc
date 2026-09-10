@@ -21,6 +21,10 @@ server {
     location /api/ {
         proxy_pass http://feitwnd_backend/;
         proxy_set_header Host $host;
+        # 清空客户端可伪造的 CDN 头，后端只信任 Nginx 注入的 X-Real-IP
+        proxy_set_header CF-Connecting-IP "";
+        proxy_set_header True-Client-IP "";
+        proxy_set_header Ali-CDN-Real-IP "";
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -55,6 +59,10 @@ server {
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
         proxy_set_header Host $host;
+        # 清空客户端可伪造的 CDN 头，后端只信任 Nginx 注入的 X-Real-IP
+        proxy_set_header CF-Connecting-IP "";
+        proxy_set_header True-Client-IP "";
+        proxy_set_header Ali-CDN-Real-IP "";
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -67,6 +75,10 @@ server {
     location /api/ {
         proxy_pass http://feitwnd_backend/;
         proxy_set_header Host $host;
+        # 清空客户端可伪造的 CDN 头，后端只信任 Nginx 注入的 X-Real-IP
+        proxy_set_header CF-Connecting-IP "";
+        proxy_set_header True-Client-IP "";
+        proxy_set_header Ali-CDN-Real-IP "";
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -97,6 +109,10 @@ server {
     location /api/ {
         proxy_pass http://feitwnd_backend/;
         proxy_set_header Host $host;
+        # 清空客户端可伪造的 CDN 头，后端只信任 Nginx 注入的 X-Real-IP
+        proxy_set_header CF-Connecting-IP "";
+        proxy_set_header True-Client-IP "";
+        proxy_set_header Ali-CDN-Real-IP "";
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -127,6 +143,10 @@ server {
     location /api/ {
         proxy_pass http://feitwnd_backend/;
         proxy_set_header Host $host;
+        # 清空客户端可伪造的 CDN 头，后端只信任 Nginx 注入的 X-Real-IP
+        proxy_set_header CF-Connecting-IP "";
+        proxy_set_header True-Client-IP "";
+        proxy_set_header Ali-CDN-Real-IP "";
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
