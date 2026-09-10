@@ -1,0 +1,110 @@
+# FeiTwnd 持续集成工作流
+#
+# 触发条件: 推送到任意分支，以及所有 Pull Request
+# 覆盖范围:
+#   - 后端: JDK 21 + Maven 打包（跳过单元测试，仅验证可编译打包）
+#   - 前端: 四个 Vue 站点按锁文件安装依赖并构建
+#   - App: Expo/React Native 工程仅做 TypeScript 类型检查
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# 只读仓库内容即可，避免工作流拿到多余的写权限
+permissions:
+  contents: read
+
+# 同一分支/PR 的重复触发只保留最新一次，避免排队浪费 runner
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 后端：Spring Boot 多模块工程，使用 JDK 21 构建
+  backend:
+    name: 后端构建 (Java 21)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK 21 并缓存 Maven 依赖
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: Backend/**/pom.xml
+
+      - name: Maven 打包（跳过测试）
+        run: mvn -B -q clean package -DskipTests
+
+  # 前端：四个 Vue 站点并行构建，任一失败不影响其余站点跑完，便于一次看清所有问题
+  frontend:
+    name: 前端构建 (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [Frontend-Admin, Frontend-Blog, Frontend-Home, Frontend-Cv]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      # pnpm 必须先于 setup-node 安装，setup-node 的 pnpm 缓存才能取到 store 路径
+      - name: 安装 pnpm 10
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: 安装 Node.js 22 并缓存 pnpm 存储
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: ${{ matrix.app }}/pnpm-lock.yaml
+
+      - name: 按锁文件安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建生产产物
+        run: pnpm build
+
+  # App：Expo 工程不在 CI 打包（正式打包走 EAS 云端构建，见 App/BUILD.md），这里只做类型检查
+  app-typecheck:
+    name: App 类型检查 (TypeScript)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: App
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 安装 pnpm 10
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: 安装 Node.js 22 并缓存 pnpm 存储
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: App/pnpm-lock.yaml
+
+      # App/tsconfig.json 继承 expo/tsconfig.base，不装依赖时 tsc 无法解析该继承配置，
+      # 因此这里仍会安装依赖（有 pnpm 缓存，开销可接受）。
+      # 若不想在 CI 安装整套 Expo 依赖，可整体删除本 job，把类型检查放到本地执行。
+      - name: 按锁文件安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript 类型检查
+        run: npx tsc --noEmit
