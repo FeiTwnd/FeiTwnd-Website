@@ -9,7 +9,9 @@ import cc.feitwnd.enumeration.OperationType;
 import com.github.pagehelper.Page;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -17,12 +19,48 @@ import java.util.List;
 @Mapper
 public interface VisitorMapper {
     /**
-     * 根据访客指纹查询访客信息
-     * @param fingerprint
-     * @return
+     * 根据访客身份key查询访客信息（Cookie 身份，唯一）
+     * @param visitorKey 访客身份key
+     * @return 访客记录，不存在返回 null
      */
-    @Select("select * from visitors where fingerprint = #{fingerprint}")
-    Visitors findVisitorByFingerprint(String fingerprint);
+    @Select("select * from visitors where visitor_key = #{visitorKey}")
+    Visitors findByVisitorKey(String visitorKey);
+
+    /**
+     * 查找可认领的历史访客：指纹唯一时代的旧数据没有身份key，首次访问时绑定
+     * @param fingerprint 访客指纹
+     * @return 最近一次访问的可认领记录，无则返回 null
+     */
+    @Select("select * from visitors where fingerprint = #{fingerprint} and visitor_key is null "
+            + "order by last_visit_time desc limit 1")
+    Visitors findClaimableByFingerprint(String fingerprint);
+
+    /**
+     * 按指纹查询最近一次访问的访客（无身份Cookie时的兜底封禁判断用）
+     * @param fingerprint 访客指纹
+     * @return 最近一次访问的记录，无则返回 null
+     */
+    @Select("select * from visitors where fingerprint = #{fingerprint} order by last_visit_time desc limit 1")
+    Visitors findLatestByFingerprint(String fingerprint);
+
+    /**
+     * 统计该指纹下处于封禁有效期内的访客数（无身份Cookie时的兜底判断）
+     * @param fingerprint 访客指纹
+     * @return 处于封禁中的记录数
+     */
+    @Select("select count(*) from visitors where fingerprint = #{fingerprint} and is_blocked = 1 "
+            + "and (expires_at is null or expires_at > now())")
+    Integer countBlockedByFingerprint(String fingerprint);
+
+    /**
+     * 认领历史访客：仅当该行尚未绑定身份key时绑定成功，避免并发请求重复认领
+     * @param id 访客ID
+     * @param visitorKey 新签发的访客身份key
+     * @return 受影响行数，0 表示已被其他请求认领
+     */
+    @Update("update visitors set visitor_key = #{visitorKey}, update_time = now() "
+            + "where id = #{id} and visitor_key is null")
+    int claimVisitor(@Param("id") Long id, @Param("visitorKey") String visitorKey);
 
     /**
      * 根据id查询访客信息

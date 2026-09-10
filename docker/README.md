@@ -207,6 +207,7 @@ server {
 | `EMAIL_PERSONAL` | 是 | 邮件发送者昵称 | - |
 | `EMAIL_FROM` | 是 | 邮件发送者邮箱 | - |
 | `VISITOR_VERIFY_CODE` | 是 | 访客登录验证码 | - |
+| `VISITOR_COOKIE_DOMAIN` | 否 | 访客身份Cookie作用域，多子站共享访客身份时填 `.yourdomain.com` | 留空仅当前域名 |
 | `WEBSITE_TITLE` | 否 | 网站标题 | - |
 | `WEBSITE_HOME` | 否 | 首页地址 | - |
 | `WEBSITE_ADMIN` | 否 | 管理后台地址 | - |

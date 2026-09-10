@@ -4,9 +4,9 @@
 <mapper namespace="cc.feitwnd.mapper.VisitorMapper">
 
     <insert id="insertVisitor" useGeneratedKeys="true" keyProperty="id">
-        insert into visitors (fingerprint, session_id, ip, user_agent, country, province, city, longitude, latitude,
+        insert into visitors (fingerprint, visitor_key, session_id, ip, user_agent, country, province, city, longitude, latitude,
                               first_visit_time, last_visit_time, total_views, is_blocked, expires_at, create_time, update_time)
-        values (#{fingerprint}, #{sessionId}, #{ip}, #{userAgent}, #{country}, #{province}, #{city}, #{longitude}, #{latitude},
+        values (#{fingerprint}, #{visitorKey}, #{sessionId}, #{ip}, #{userAgent}, #{country}, #{province}, #{city}, #{longitude}, #{latitude},
                 #{firstVisitTime}, #{lastVisitTime}, #{totalViews}, #{isBlocked}, #{expiresAt}, #{createTime}, #{updateTime})
     </insert>
     <update id="updateById">

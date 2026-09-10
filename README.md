@@ -387,6 +387,30 @@ App 通过 EAS 云端构建产出可直接安装的 APK，打包流程见 [App/B
 
 **低成本替代**：不接 CDN 时，保持 Bucket 公开读但配置 **Referer 防盗链**（OSS 控制台 → 传输管理 → 防盗链，白名单填自己站点域名）。注意 Referer 可被伪造绕过，仅适合个人小站低风险场景。
 
+### 访客身份识别（无需登录）
+
+访客身份采用服务端签发的匿名身份key，不依赖前端存储：
+
+- 后端在首次记录访问时生成随机 `visitor_key`，通过 **HttpOnly 第一方 Cookie**（默认名 `feitwnd_visitor`，有效期 400 天）下发，浏览器自动携带，前端代码无需参与；
+- 指纹不再作为访客身份，只用于两处兜底：请求不带 Cookie 时在同一指纹的短窗口（10 分钟）内沿用上一次分配的身份（覆盖禁用 Cookie 的浏览器）；以及认领历史数据；
+- 爬虫（UA 命中 bot/spider/crawler 等）与内网、回环 IP 不写入访客表与浏览表。
+
+多个子站（`blog` / `home` / `cv` 等）要共享同一个访客身份时，把身份 Cookie 作用域设置为顶级域名：
+
+```yaml
+feitwnd:
+  visitor:
+    cookie-name: feitwnd_visitor   # 身份Cookie名，一般不用改
+    cookie-domain: .yourdomain.com # 留空=仅当前域名生效
+    cookie-max-age-days: 400       # 有效期(天)，主流浏览器上限约400天
+```
+
+Docker 部署通过 `.env` 的 `VISITOR_COOKIE_DOMAIN` 配置。
+
+> 存量库升级：本次更新把 `visitors.fingerprint` 的唯一索引改成了普通索引，并新增 `visitors.visitor_key`（唯一、可空）。已有环境需执行 `Backend/FeiTwnd-server/src/main/resources/database/migration/2026-09-10-visitor-identity.sql`；执行后老访客行保持原样，访客下次访问时自动认领并绑定身份key，历史浏览记录不受影响。
+>
+> 访客清空 Cookie、换浏览器或换设备后会形成新的访客身份（访客数可能多计一个），这是所有基于客户端标识的匿名统计方案的共同口径；浏览记录本身始终记录每次访问的真实 IP 与页面。
+
 ### Nginx 配置参考
 
 > 注意：上传大尺寸相机原图时，Nginx 请求体上限（`client_max_body_size`，http 层或站点层）需不小于 Spring 的 `multipart.max-file-size`（默认 60MB），否则图片会在 Nginx 层被直接 413 拒绝。

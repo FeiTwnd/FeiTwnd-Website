@@ -90,6 +90,8 @@ services:
       EMAIL_FROM: ${EMAIL_FROM}
       # 访客验证码
       VISITOR_VERIFY_CODE: ${VISITOR_VERIFY_CODE}
+      # 访客身份Cookie作用域（多个子站共享访客身份时填 .yourdomain.com，留空仅当前域名）
+      VISITOR_COOKIE_DOMAIN: ${VISITOR_COOKIE_DOMAIN:-}
       # 网站配置
       WEBSITE_TITLE: ${WEBSITE_TITLE}
       WEBSITE_HOME: ${WEBSITE_HOME}

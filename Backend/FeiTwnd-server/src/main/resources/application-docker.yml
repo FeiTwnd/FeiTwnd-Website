@@ -71,6 +71,7 @@ feitwnd:
     from: ${EMAIL_FROM}
   visitor:
     verify-code: ${VISITOR_VERIFY_CODE}
+    cookie-domain: ${VISITOR_COOKIE_DOMAIN:}
   image:
     compress:
       enabled: ${IMAGE_COMPRESS_ENABLED:true}

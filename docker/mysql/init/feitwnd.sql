@@ -120,7 +120,8 @@ create table skills(
 -- 访客表
 create table visitors(
     id int primary key auto_increment comment '访客ID',
-    fingerprint varchar(150) not null comment '访客指纹,用于唯一标识访客',
+    fingerprint varchar(150) not null comment '访客指纹,设备特征，仅用于身份兜底与历史数据认领',
+    visitor_key varchar(64) comment '访客身份key,服务端签发的匿名身份标识(第一方Cookie)',
     session_id varchar(100) comment '会话ID(当前浏览器会话)',
     ip varchar(45) not null comment 'IP地址',
     user_agent text comment '用户代理',
@@ -138,7 +139,8 @@ create table visitors(
     create_time datetime comment '创建时间',
     update_time datetime comment '更新时间',
 
-    unique index uk_visitor_fingerprint(fingerprint),
+    unique index uk_visitor_key(visitor_key),
+    index idx_fingerprint(fingerprint),
     index idx_session_id(session_id),
     index idx_last_visit(last_visit_time desc)
 ) comment '访客表';
