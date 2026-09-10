@@ -23,6 +23,9 @@ public class ViewPageQueryDTO {
     // 来源URL
     private String referer;
 
+    // 访客IP（模糊匹配，浏览表记录的是每次访问的真实IP）
+    private String ipAddress;
+
     // 访客ID
     private Long visitorId;
 }

@@ -17,6 +17,9 @@
             <if test="referer != null and referer != ''">
                 and referer like concat('%', #{referer}, '%')
             </if>
+            <if test="ipAddress != null and ipAddress != ''">
+                and ip_address like concat('%', #{ipAddress}, '%')
+            </if>
             <if test="visitorId != null">
                 and visitor_id = #{visitorId}
             </if>

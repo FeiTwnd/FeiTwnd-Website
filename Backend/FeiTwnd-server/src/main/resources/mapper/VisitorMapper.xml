@@ -35,6 +35,7 @@
             <if test="country != null">and country like concat('%',#{country},'%')</if>
             <if test="province != null">and province like concat('%',#{province},'%')</if>
             <if test="city != null">and city like concat('%',#{city},'%')</if>
+            <if test="ip != null and ip != ''">and ip like concat('%',#{ip},'%')</if>
             <if test="status != null">and is_blocked = #{status}</if>
         </where>
         order by last_visit_time desc
