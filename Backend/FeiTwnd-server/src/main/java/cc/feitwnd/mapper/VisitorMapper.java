@@ -43,9 +43,10 @@ public interface VisitorMapper {
     /**
      * 根据id更新访客信息
      * @param visitor
+     * @return 受影响行数，为 0 表示访客已不存在（可用于识别缓存失效的脏数据）
      */
     @AutoFill(value = OperationType.UPDATE)
-    void updateById(Visitors visitor);
+    int updateById(Visitors visitor);
 
     /**
      * 分页查询

@@ -34,6 +34,14 @@ public class AsyncVisitorServiceImpl implements AsyncVisitorService {
     public void processGeoAndRecordViewAsync(Long visitorId, String ip, String userAgent,
                                               String pagePath, String referer, String pageTitle) {
         try {
+            // 先确认访客记录存在：不存在就直接跳过，绝不写入 visitorId 悬空的浏览记录，
+            // 否则会出现"浏览表有记录、访客表查不到这个人"的不同步数据
+            Visitors current = visitorId == null ? null : visitorMapper.findById(visitorId);
+            if (current == null) {
+                log.warn("异步处理访客记录跳过：访客不存在 visitorId={}, ip={}", visitorId, ip);
+                return;
+            }
+
             // 耗时操作：IP地理位置查询
             Map<String, String> geoInfo = IpUtil.getGeoInfo(ip);
 
@@ -41,25 +49,21 @@ public class AsyncVisitorServiceImpl implements AsyncVisitorService {
             String province = geoInfo.get("province");
             String city = geoInfo.get("city");
 
-            // 仅在地理位置有效时更新
+            // 仅在地理位置有效且发生变化时更新，避免与主线程的访问计数产生竞态
             if (country != null && !country.isEmpty()) {
-                // 从数据库重新读取访客记录，确保拿到最新数据
-                Visitors current = visitorMapper.findById(visitorId);
-                if (current != null) {
-                    boolean geoChanged = !equalsNullSafe(current.getCountry(), country)
-                            || !equalsNullSafe(current.getProvince(), province)
-                            || !equalsNullSafe(current.getCity(), city);
+                boolean geoChanged = !equalsNullSafe(current.getCountry(), country)
+                        || !equalsNullSafe(current.getProvince(), province)
+                        || !equalsNullSafe(current.getCity(), city);
 
-                    if (geoChanged) {
-                        // 仅更新地理位置字段，避免与主线程的访问计数产生竞态
-                        Visitors geoUpdate = Visitors.builder()
-                                .id(visitorId)
-                                .country(country)
-                                .province(province)
-                                .city(city)
-                                .build();
-                        visitorMapper.updateById(geoUpdate);
-                    }
+                if (geoChanged) {
+                    // 仅更新地理位置字段，避免覆盖主线程刚写入的 IP、访问次数等字段
+                    Visitors geoUpdate = Visitors.builder()
+                            .id(visitorId)
+                            .country(country)
+                            .province(province)
+                            .city(city)
+                            .build();
+                    visitorMapper.updateById(geoUpdate);
                 }
             }
 

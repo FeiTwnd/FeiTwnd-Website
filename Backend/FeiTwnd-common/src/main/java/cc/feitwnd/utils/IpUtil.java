@@ -64,6 +64,50 @@ public class IpUtil {
         return ip;
     }
 
+    /**
+     * 判断是否为回环/内网/链路本地地址。
+     * 这类请求来自容器内部、健康检查或反向代理自身，不是真实访客，
+     * 不应写入访客表与浏览表（否则会污染统计并产生无意义数据）。
+     *
+     * @param ip IP 地址字符串
+     * @return 是回环或内网地址返回 true
+     */
+    public static boolean isInternalIp(String ip) {
+        if (ip == null || ip.isEmpty()) {
+            return true;
+        }
+        String value = ip.trim();
+
+        // IPv6：回环 ::1、链路本地 fe80::/10、唯一本地 fc00::/7
+        if (value.contains(":")) {
+            String lower = value.toLowerCase();
+            return "::1".equals(lower) || "0:0:0:0:0:0:0:1".equals(lower)
+                    || lower.startsWith("fe80") || lower.startsWith("fc") || lower.startsWith("fd");
+        }
+
+        // IPv4 映射的 IPv6，如 ::ffff:127.0.0.1
+        if (value.startsWith("::ffff:")) {
+            value = value.substring(7);
+        }
+
+        String[] parts = value.split("\\.");
+        if (parts.length != 4) {
+            return false;
+        }
+        try {
+            int first = Integer.parseInt(parts[0]);
+            int second = Integer.parseInt(parts[1]);
+            // 10.0.0.0/8、127.0.0.0/8、172.16.0.0/12、192.168.0.0/16、169.254.0.0/16
+            return first == 10
+                    || first == 127
+                    || (first == 172 && second >= 16 && second <= 31)
+                    || (first == 192 && second == 168)
+                    || (first == 169 && second == 254);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
     // 获取IP地址信息
     // ip2region 返回格式：国家|省份|城市|ISP|国家代码
     public static Map<String, String> getGeoInfo(String ip){
