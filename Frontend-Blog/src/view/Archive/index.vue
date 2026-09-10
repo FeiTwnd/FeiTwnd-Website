@@ -50,7 +50,7 @@ const goArticle = (slug) => router.push(`/article/${slug}`)
 
 onMounted(() => {
   articleTitle.value = '归档'
-  articleMeta.value = '时光轴上的足迹'
+  articleMeta.value = ['时光轴上的足迹']
   load()
 })
 </script>

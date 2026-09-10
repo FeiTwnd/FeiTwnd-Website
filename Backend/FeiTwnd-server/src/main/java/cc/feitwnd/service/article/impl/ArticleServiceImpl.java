@@ -87,16 +87,11 @@ public class ArticleServiceImpl implements ArticleService {
 
         boolean firstPublishNow = StatusConstant.ENABLE.equals(articleDTO.getIsPublished());
 
-        // 优先使用前端编辑器渲染的HTML，否则后端转换
-        if (articleDTO.getContentHtml() != null && !articleDTO.getContentHtml().isBlank()) {
-            articles.setContentHtml(articleDTO.getContentHtml());
-        } else {
-            String rawContent = articleDTO.getContentMarkdown();
-            String contentHtml = MarkdownUtil.isHtml(rawContent)
-                    ? MarkdownUtil.sanitize(rawContent)
-                    : MarkdownUtil.toHtml(rawContent);
-            articles.setContentHtml(contentHtml);
-        }
+        // 始终由后端生成并净化 HTML：前端编辑器提交的 contentHtml 不可信，直接入库会绕过 Jsoup 净化
+        String rawContent = articleDTO.getContentMarkdown();
+        articles.setContentHtml(MarkdownUtil.isHtml(rawContent)
+                ? MarkdownUtil.sanitize(rawContent)
+                : MarkdownUtil.toHtml(rawContent));
 
         // 计算字数和阅读时间
         String plainText = articleDTO.getContentMarkdown();
@@ -203,16 +198,11 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 如果Markdown内容有更新，重新生成HTML并计算字数
         if (articleDTO.getContentMarkdown() != null) {
-            // 优先使用前端编辑器渲染的HTML
-            if (articleDTO.getContentHtml() != null && !articleDTO.getContentHtml().isBlank()) {
-                articles.setContentHtml(articleDTO.getContentHtml());
-            } else {
-                String raw = articleDTO.getContentMarkdown();
-                String contentHtml = MarkdownUtil.isHtml(raw)
-                        ? MarkdownUtil.sanitize(raw)
-                        : MarkdownUtil.toHtml(raw);
-                articles.setContentHtml(contentHtml);
-            }
+            // 始终由后端生成并净化 HTML，忽略前端提交的 contentHtml
+            String raw = articleDTO.getContentMarkdown();
+            articles.setContentHtml(MarkdownUtil.isHtml(raw)
+                    ? MarkdownUtil.sanitize(raw)
+                    : MarkdownUtil.toHtml(raw));
 
             long wordCount = countWords(articleDTO.getContentMarkdown());
             long readingTime = Math.max(1, wordCount / 300);

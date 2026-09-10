@@ -22,7 +22,7 @@ const load = async () => {
 
 onMounted(() => {
   articleTitle.value = '友链'
-  articleMeta.value = '朋友们的小站'
+  articleMeta.value = ['朋友们的小站']
   load()
 })
 </script>

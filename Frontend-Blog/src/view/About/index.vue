@@ -10,7 +10,7 @@ const info = computed(() => blogStore.personalInfo)
 
 onMounted(() => {
   articleTitle.value = '关于'
-  articleMeta.value = '关于我和这个博客'
+  articleMeta.value = ['关于我和这个博客']
 })
 </script>
 

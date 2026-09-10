@@ -28,7 +28,7 @@ const initTheme = () => {
 /* 文章详情页会通过 provide/inject 传递封面和标题 */
 const articleCover = ref('')
 const articleTitle = ref('')
-const articleMeta = ref('')
+const articleMeta = ref([])
 
 provide('setHero', { articleCover, articleTitle, articleMeta })
 
@@ -38,7 +38,7 @@ watch(
   () => {
     articleCover.value = ''
     articleTitle.value = ''
-    articleMeta.value = ''
+    articleMeta.value = []
   }
 )
 
@@ -68,7 +68,7 @@ onUnmounted(() => {
     <HeroBanner
       :cover-image="articleCover"
       :title="articleTitle"
-      :meta="articleMeta"
+      :meta-items="articleMeta"
     />
     <main class="blog-main">
       <div class="main-inner">

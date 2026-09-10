@@ -95,30 +95,21 @@ const loadArticle = async (slug) => {
     articleCover.value = article.value.coverImage || ''
     const items = []
     if (article.value.publishTime)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-time"></i>${article.value.publishTime.slice(0, 16).replace('T', ' ')}</span>`
-      )
+      items.push({
+        icon: 'icon-time',
+        text: article.value.publishTime.slice(0, 16).replace('T', ' ')
+      })
     if (article.value.viewCount != null)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-eye"></i>${article.value.viewCount} 浏览</span>`
-      )
+      items.push({ icon: 'icon-eye', text: `${article.value.viewCount} 浏览` })
     if (article.value.commentCount != null)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-pinglun"></i>${article.value.commentCount} 评论</span>`
-      )
+      items.push({ icon: 'icon-pinglun', text: `${article.value.commentCount} 评论` })
     if (article.value.categoryName)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-folder"></i>${article.value.categoryName}</span>`
-      )
+      items.push({ icon: 'icon-folder', text: article.value.categoryName })
     if (article.value.wordCount)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-guidang"></i>${article.value.wordCount} 字</span>`
-      )
+      items.push({ icon: 'icon-guidang', text: `${article.value.wordCount} 字` })
     if (article.value.readingTime)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-time"></i>${article.value.readingTime} 分钟</span>`
-      )
-    articleMeta.value = items.join('<span class="meta-dot">·</span>')
+      items.push({ icon: 'icon-time', text: `${article.value.readingTime} 分钟` })
+    articleMeta.value = items
     loadComments()
     checkLike()
     loadCaptcha()
@@ -393,8 +384,11 @@ onMounted(() => {
 
             <!-- 正文 -->
             <div class="article-content">
+              <!-- 优先渲染后端净化后的 HTML；仅当后端未返回 HTML 时才用 Markdown 预览兜底，
+                   避免直接用未净化的 Markdown 渲染带来 XSS 风险 -->
+              <div v-if="lazyContentHtml" v-html="lazyContentHtml" class="fallback-content" />
               <MdPreview
-                v-if="hasMarkdown"
+                v-else-if="hasMarkdown"
                 editorId="blog-article-preview"
                 :modelValue="article.contentMarkdown"
                 previewTheme="github"
@@ -402,7 +396,6 @@ onMounted(() => {
                 codeTheme="atom"
                 class="md-preview-fill"
               />
-              <div v-else v-html="lazyContentHtml" class="fallback-content" />
             </div>
 
             <!-- 点赞 + 转发 -->
