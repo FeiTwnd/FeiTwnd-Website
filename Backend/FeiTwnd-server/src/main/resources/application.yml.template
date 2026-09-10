@@ -30,10 +30,10 @@ spring:
       max-wait: 60000
   data:
     redis:
-    host: ${feitwnd.redis.host}
-    port: ${feitwnd.redis.port}
-    password: ${feitwnd.redis.password}
-    database: ${feitwnd.redis.database}
+      host: ${feitwnd.redis.host}
+      port: ${feitwnd.redis.port}
+      password: ${feitwnd.redis.password}
+      database: ${feitwnd.redis.database}
 
   mail:
     host: smtp.qq.com

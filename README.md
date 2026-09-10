@@ -115,7 +115,6 @@
 | Redis | 缓存 + Session |
 | Spring Cache | 缓存抽象 |
 | JWT (JJWT 0.12) | 认证授权 |
-| Knife4j (OpenAPI 3) | API 文档 |
 | Aliyun OSS SDK | 对象存储 |
 | WebSocket | 实时通信（在线人数） |
 | Bucket4j | 接口限流 |
@@ -218,7 +217,7 @@ cp application-dev.yml.template application-dev.yml
 | 配置项 | 位置 | 说明 |
 |---|---|---|
 | `spring.datasource.password` | application.yml | MySQL 密码 |
-| `spring.redis.password` | application.yml | Redis 密码（无密码则留空） |
+| `feitwnd.redis.password` | application.yml | Redis 密码（无密码则留空） |
 | `feitwnd.jwt.secret-key` | application.yml | JWT 签名密钥（随机字符串即可） |
 | `feitwnd.alioss.*` | application.yml | 阿里云 OSS 配置 |
 | `spring.mail.username` | application.yml | QQ 邮箱地址 |
@@ -279,7 +278,7 @@ pnpm dev
 | 主页 | http://localhost:5175 |
 | 简历 | http://localhost:5176 |
 
-> 首次使用需要在数据库管理员账号或访客账号（如果需要），然后在管理端配置个人信息等内容。
+> 首次使用需要在数据库中创建管理员账号或访客账号（如果需要），然后在管理端配置个人信息等内容。
 
 ### 7. 移动端 App（可选）
 
@@ -333,7 +332,7 @@ feitwnd:
     api-key: ${AI_API_KEY}                 # API 秘钥，通过环境变量注入，勿写死在 yml
     model-name: deepseek-chat              # 模型名称
     temperature: 0.3                       # 采样温度
-    timeout-seconds: 60                    # 请求超时（秒）
+    timeout-seconds: 180                   # 请求超时（秒）
 ```
 
 > 各 AI 功能（摘要、后续的错别字修正等）的提示词存放在 ai 模块内部 `prompt` 包下的独立常量类（如 `FeiTwnd-ai/.../ai/prompt/ArticleSummaryPrompt.java`，一个功能一个常量类），不在 yml 中配置，新增功能时在模块内扩展即可。

@@ -76,18 +76,17 @@ public class IpUtil {
         if (ip == null || ip.isEmpty()) {
             return true;
         }
-        String value = ip.trim();
+        String value = ip.trim().toLowerCase();
+
+        // IPv4 映射的 IPv6（如 ::ffff:127.0.0.1）：必须先剥离前缀，否则会被当成普通 IPv6 判断
+        if (value.startsWith("::ffff:")) {
+            value = value.substring(7);
+        }
 
         // IPv6：回环 ::1、链路本地 fe80::/10、唯一本地 fc00::/7
         if (value.contains(":")) {
-            String lower = value.toLowerCase();
-            return "::1".equals(lower) || "0:0:0:0:0:0:0:1".equals(lower)
-                    || lower.startsWith("fe80") || lower.startsWith("fc") || lower.startsWith("fd");
-        }
-
-        // IPv4 映射的 IPv6，如 ::ffff:127.0.0.1
-        if (value.startsWith("::ffff:")) {
-            value = value.substring(7);
+            return "::1".equals(value) || "0:0:0:0:0:0:0:1".equals(value)
+                    || value.startsWith("fe80") || value.startsWith("fc") || value.startsWith("fd");
         }
 
         String[] parts = value.split("\\.");
