@@ -61,7 +61,7 @@ expo-env.d.ts
 *.tsbuildinfo
 
 # Package manager files
-# 锁文件必须入库，保证依赖安装结果可复现（CI 使用 --frozen-lockfile），不再忽略
+# 锁文件入库，保证依赖安装结果可复现
 # pnpm-lock.yaml / yarn.lock / package-lock.json
 
 # 例外：后端日志 bind mount 目录需要保留占位文件，确保目录存在且可被 git 跟踪
@@ -72,6 +72,12 @@ expo-env.d.ts
 # 数据库备份产物（含业务数据，禁止入库），仅保留目录占位文件
 docker/backups/*
 !docker/backups/.gitkeep
+
+# 本机自用（不进仓库）
+# 服务器 Nginx 配置备份：本地维护、同步到服务器用，不提交
+/Nginx/
+# 站长本机操作清单
+/本机操作清单-*.md
 
 # Configuration files with sensitive data
 **/application.yml

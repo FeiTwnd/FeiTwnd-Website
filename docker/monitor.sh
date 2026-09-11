@@ -15,8 +15,8 @@
 # 用法:
 #   bash docker/monitor.sh
 #   VERBOSE=1 bash docker/monitor.sh
-#   SITE_URLS="https://feitwnd.cc https://blog.feitwnd.cc" DISK_THRESHOLD=90 bash docker/monitor.sh
-#   SSL_DOMAINS="feitwnd.cc blog.feitwnd.cc cv.feitwnd.cc admin.feitwnd.cc" bash docker/monitor.sh
+#   SITE_URLS="https://example.com https://blog.example.com" DISK_THRESHOLD=90 bash docker/monitor.sh
+#   SSL_DOMAINS="example.com blog.example.com" bash docker/monitor.sh
 #
 # 可覆盖的环境变量:
 #   BACKEND_HEALTH_URL  后端健康检查地址，默认 http://127.0.0.1:5922/health
@@ -66,7 +66,7 @@ check_backend() {
 # 检查四个前端站点（-L 跟随跳转，最终状态码应为 2xx）
 check_sites() {
   local url code
-  for url in ${SITE_URLS:-https://feitwnd.cc https://blog.feitwnd.cc https://cv.feitwnd.cc https://admin.feitwnd.cc}; do
+  for url in ${SITE_URLS:-https://example.com https://blog.example.com https://cv.example.com https://admin.example.com}; do
     code="$(curl -s -L -o /dev/null -m "${CURL_TIMEOUT:-10}" -w '%{http_code}' "$url" 2>/dev/null)" || code="000"
     case "$code" in
       200|301|302|308)

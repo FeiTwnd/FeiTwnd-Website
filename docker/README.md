@@ -179,7 +179,7 @@ docker compose up -d --build backend
 ```bash
 # 1. 首次签发（webroot 模式，宿主机 Nginx 需能提供 /.well-known/acme-challenge/）
 sudo certbot certonly --webroot -w /var/www/certbot \
-  -d feitwnd.cc -d blog.feitwnd.cc -d cv.feitwnd.cc -d admin.feitwnd.cc
+  -d example.com -d blog.example.com -d cv.example.com -d admin.example.com
 
 # 2. 续期演练（不真正续期，确认配置可用）
 sudo certbot renew --dry-run
@@ -197,7 +197,7 @@ systemctl list-timers | grep certbot
 
 # 5. 手动触发一次续期验证整条链路
 sudo certbot renew --force-renewal
-curl -vI https://feitwnd.cc 2>&1 | grep -i 'expire\|subject'
+curl -vI https://example.com 2>&1 | grep -i 'expire\|subject'
 ```
 
 > 若坚持在容器内申请证书，请务必将 `/etc/letsencrypt` 以 volume 形式持久化，否则容器重建后证书丢失；本仓库当前 compose 未挂载该目录，因此推荐上面的宿主机方案。
@@ -338,7 +338,7 @@ bash docker/monitor.sh
 VERBOSE=1 bash docker/monitor.sh
 
 # 附带 SSL 证书检查（默认关闭，需显式指定域名）
-SSL_DOMAINS="feitwnd.cc blog.feitwnd.cc cv.feitwnd.cc admin.feitwnd.cc" bash docker/monitor.sh
+SSL_DOMAINS="example.com blog.example.com cv.example.com admin.example.com" bash docker/monitor.sh
 ```
 
 检查项与可覆盖变量：
