@@ -148,7 +148,7 @@ real_ip_recursive on;
 | 变更 | 影响 | 应对 |
 |---|---|---|
 | 访客写操作只认第一方 Cookie | 不再支持 `X-Visitor-Token` 请求头；**必须先部署新后端**，新前端不再发送令牌 | 按"先后端、后前端"顺序发布；访客清空 Cookie 后需重新打开一次页面再评论 |
-| 公开评论/留言不再返回 `email_or_qq` | 第三方二开若依赖该字段需自行调整 | 仅管理端接口保留邮箱 |
+| 公开评论/留言不再返回 `email_or_qq`，改为返回 `avatar` | 第三方二开若依赖 `emailOrQq` 需改用 `avatar`；该字段只在填写QQ号或QQ邮箱时有值，其它邮箱一律为空 | 仅管理端接口保留邮箱 |
 | 悄悄话（`is_secret`）只在查询侧对本人可见 | 之前所有人可见的悄悄话不再公开 | 无需操作 |
 | 未审核内容只对本人可见 | 前端传入的 `visitorId` 参数被忽略 | 前端无需改动（新前端已同步） |
 | `pageSize` 上限 100 | 超过会返回 400 | 调整调用方分页大小 |
@@ -179,7 +179,7 @@ real_ip_recursive on;
 - [ ] 浏览器 DevTools → Application → Cookies 出现 `feitwnd_visitor`，HttpOnly、过期约 400 天
 - [ ] 同一浏览器连续浏览多页：访客表同一行 `total_views` 递增，不再新增行
 - [ ] 评论/留言/点赞/订阅在登录访客（有 Cookie）下正常，清空 Cookie 后提示需要重新访问页面
-- [ ] 公开评论接口响应中不再包含 `emailOrQq`
+- [ ] 公开评论接口响应中不再包含 `emailOrQq`，填写QQ号或QQ邮箱的评论能正常显示QQ头像（`avatar` 有值）
 - [ ] `GET /api/blog/article/page?pageSize=1000` 返回参数错误
 - [ ] 连续刷新同一篇文章：浏览量在 30 分钟内只 +1
 - [ ] 上传 30MB 左右大图成功（Nginx 上限已调整）

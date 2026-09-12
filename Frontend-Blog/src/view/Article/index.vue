@@ -287,20 +287,12 @@ const doDelete = async (c) => {
 const fmtDate = (d) => (d ? d.slice(0, 16).replace('T', ' ') : '')
 const isOwn = (c) => c.visitorId && c.visitorId === visitorStore.visitorId
 
-/* 头像 */
+/* 头像：博主回复用个人信息头像，其余用服务端下发的QQ头像（仅填QQ号或QQ邮箱的评论有值） */
 const getAvatarUrl = (c) => {
-  // 如果是博主回复，使用个人信息的头像
   if (c.isAdminReply && blogStore.personalInfo?.avatar) {
     return blogStore.personalInfo.avatar
   }
-  const eq = c.emailOrQq
-  if (!eq) return ''
-  // 纯数字 → QQ号
-  if (/^\d{5,11}$/.test(eq)) return `https://q1.qlogo.cn/g?b=qq&nk=${eq}&s=640`
-  // @qq.com → 提取QQ号
-  const m = eq.match(/^(\d{5,11})@qq\.com$/i)
-  if (m) return `https://q1.qlogo.cn/g?b=qq&nk=${m[1]}&s=640`
-  return ''
+  return c.avatar || ''
 }
 const getInitial = (name) => (name ? name.charAt(0).toUpperCase() : '?')
 
