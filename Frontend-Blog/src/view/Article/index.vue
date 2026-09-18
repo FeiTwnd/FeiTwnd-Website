@@ -376,11 +376,12 @@ onMounted(() => {
 
             <!-- 正文 -->
             <div class="article-content">
-              <!-- 优先渲染后端净化后的 HTML；仅当后端未返回 HTML 时才用 Markdown 预览兜底，
-                   避免直接用未净化的 Markdown 渲染带来 XSS 风险 -->
-              <div v-if="lazyContentHtml" v-html="lazyContentHtml" class="fallback-content" />
+              <!-- 正文用 MdPreview 渲染 Markdown：代码高亮、语言标签、复制代码按钮、代码折叠都由
+                   该组件生成；服务端 contentHtml 里只有裸的 pre/code，没有 md-editor-code 结构，
+                   改用它代码块会退化成无高亮的纯色块。
+                   文章正文仅管理端可写入，服务端仍会重新生成净化后的 contentHtml 供 RSS 等消费方 -->
               <MdPreview
-                v-else-if="hasMarkdown"
+                v-if="hasMarkdown"
                 editorId="blog-article-preview"
                 :modelValue="article.contentMarkdown"
                 previewTheme="github"
@@ -388,6 +389,8 @@ onMounted(() => {
                 codeTheme="atom"
                 class="md-preview-fill"
               />
+              <!-- 兜底：旧数据可能只存了 HTML 正文而没有 Markdown 源，此时渲染服务端净化后的 HTML -->
+              <div v-else v-html="lazyContentHtml" class="fallback-content" />
             </div>
 
             <!-- 点赞 + 转发 -->
