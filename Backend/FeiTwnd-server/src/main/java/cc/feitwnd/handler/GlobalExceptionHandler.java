@@ -9,14 +9,16 @@ import cc.feitwnd.result.Result;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
@@ -25,6 +27,12 @@ import java.util.stream.Collectors;
 
 /**
  * 全局异常处理器，处理项目中抛出的业务异常
+ * <p>
+ * 所有处理方法统一经 {@link #errorResponse(HttpStatus, String)} 返回 ResponseEntity 并显式指定
+ * Content-Type: application/json。原因：处理器返回值同样要走内容协商，Spring 只有在响应头
+ * Content-Type 已是具体类型时才跳过与请求头 Accept 的协商；直接返回 Result 对象时，客户端若只声明
+ * Accept: text/html（扫描器与部分探针会这样发），处理器自身会以 HttpMediaTypeNotAcceptableException
+ * 失败，异常写不出去还会被兜底分支记成 ERROR，最终转发到 /error 触发 Circular view path。
  */
 @RestControllerAdvice
 @Slf4j
@@ -32,129 +40,177 @@ public class GlobalExceptionHandler {
 
     /**
      * 捕获业务异常
-     * @param ex
-     * @return
+     * <p>
+     * 历史契约是 HTTP 200 + code=0，这里显式保持 200，避免改动前端拦截器依赖的判定
+     * @param ex 业务异常
+     * @return 错误响应
      */
     @ExceptionHandler
-    public Result exceptionHandler(BaseException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(BaseException ex){
         log.warn("业务异常：{}", ex.getMessage());
-        return Result.error(ex.getMessage());
+        return errorResponse(HttpStatus.OK, ex.getMessage());
     }
 
+    /**
+     * 令牌异常
+     * @param ex 令牌异常
+     * @return 错误响应
+     */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public Result exceptionHandler(TokenException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(TokenException ex){
         log.warn("令牌异常：{}", ex.getMessage());
-        return Result.error(ex.getMessage());
+        return errorResponse(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
+    /**
+     * 访客封禁异常
+     * @param ex 封禁异常
+     * @return 错误响应
+     */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.FORBIDDEN)
-    public Result exceptionHandler(BlockedException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(BlockedException ex){
         log.warn("封禁异常：{}", ex.getMessage());
-        return Result.error(ex.getMessage());
+        return errorResponse(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
+    /**
+     * 游客只读异常
+     * @param ex 游客只读异常
+     * @return 错误响应
+     */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.FORBIDDEN)
-    public Result exceptionHandler(GuestReadOnlyException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(GuestReadOnlyException ex){
         log.warn("游客只读异常：{}", ex.getMessage());
-        return Result.error(ex.getMessage());
+        return errorResponse(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
     /**
      * 捕获参数校验异常（@Valid校验失败）
+     * @param ex 参数校验异常
+     * @return 错误响应
      */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result exceptionHandler(MethodArgumentNotValidException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(MethodArgumentNotValidException ex){
         String errorMsg = ex.getBindingResult().getFieldErrors().stream()
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .collect(Collectors.joining("; "));
         log.warn("参数校验异常：{}", errorMsg);
-        return Result.error(errorMsg);
+        return errorResponse(HttpStatus.BAD_REQUEST, errorMsg);
     }
 
     /**
      * 请求体JSON格式错误（例如数组传对象、字段格式非法）
+     * @param ex 请求体解析异常
+     * @return 错误响应
      */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result exceptionHandler(HttpMessageNotReadableException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(HttpMessageNotReadableException ex){
         log.warn("请求体解析异常：{}", ex.getMostSpecificCause().getMessage());
-        return Result.error("请求体格式错误");
+        return errorResponse(HttpStatus.BAD_REQUEST, "请求体格式错误");
     }
 
     /**
      * 路径参数/查询参数类型不匹配
+     * @param ex 参数类型不匹配异常
+     * @return 错误响应
      */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result exceptionHandler(MethodArgumentTypeMismatchException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(MethodArgumentTypeMismatchException ex){
         log.warn("参数类型不匹配：{}={}, 目标类型={}",
                 ex.getName(), ex.getValue(), ex.getRequiredType() == null ? "unknown" : ex.getRequiredType().getSimpleName());
-        return Result.error("参数类型错误：" + ex.getName());
+        return errorResponse(HttpStatus.BAD_REQUEST, "参数类型错误：" + ex.getName());
     }
 
     /**
      * 数据库唯一约束/外键约束异常（SQL 层直接抛出）
+     * @param ex 数据库约束异常
+     * @return 错误响应
      */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result exceptionHandler(SQLIntegrityConstraintViolationException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(SQLIntegrityConstraintViolationException ex){
         log.warn("数据库约束异常：{}", ex.getMessage());
-        return Result.error(resolveConstraintMessage(ex));
+        return errorResponse(HttpStatus.BAD_REQUEST, resolveConstraintMessage(ex));
     }
 
     /**
      * 数据库唯一约束/外键约束异常（Spring 翻译后抛出）
+     * @param ex 数据库约束异常
+     * @return 错误响应
      */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result exceptionHandler(DataIntegrityViolationException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(DataIntegrityViolationException ex){
         log.warn("数据库约束异常：{}", ex.getMostSpecificCause() != null
                 ? ex.getMostSpecificCause().getMessage() : ex.getMessage());
-        return Result.error(resolveConstraintMessage(ex));
+        return errorResponse(HttpStatus.BAD_REQUEST, resolveConstraintMessage(ex));
     }
 
     /**
      * 请求方法不支持异常
+     * @param ex 请求方法不支持异常
+     * @return 错误响应
      */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED)
-    public Result exceptionHandler(HttpRequestMethodNotSupportedException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(HttpRequestMethodNotSupportedException ex){
         log.warn("请求方法不支持：{}", ex.getMessage());
-        return Result.error("不支持的请求方法：" + ex.getMethod());
+        return errorResponse(HttpStatus.METHOD_NOT_ALLOWED, "不支持的请求方法：" + ex.getMethod());
     }
 
     /**
      * 缺少请求参数异常
+     * @param ex 缺少请求参数异常
+     * @return 错误响应
      */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result exceptionHandler(MissingServletRequestParameterException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(MissingServletRequestParameterException ex){
         log.warn("缺少请求参数：{}", ex.getMessage());
-        return Result.error("缺少必要参数：" + ex.getParameterName());
+        return errorResponse(HttpStatus.BAD_REQUEST, "缺少必要参数：" + ex.getParameterName());
     }
 
     /**
      * 请求路径不存在异常
+     * @param ex 请求路径不存在异常
+     * @return 错误响应
      */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Result exceptionHandler(NoHandlerFoundException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(NoHandlerFoundException ex){
         log.warn("请求路径不存在：{} {}", ex.getHttpMethod(), ex.getRequestURL());
-        return Result.error("请求地址不存在");
+        return errorResponse(HttpStatus.NOT_FOUND, "请求地址不存在");
     }
 
     /**
      * 文件上传大小超限异常
+     * @param ex 上传超限异常
+     * @return 错误响应
      */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result exceptionHandler(MaxUploadSizeExceededException ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(MaxUploadSizeExceededException ex){
         log.warn("文件上传大小超限：{}", ex.getMessage());
-        return Result.error("上传文件大小超过限制（30MB）");
+        return errorResponse(HttpStatus.BAD_REQUEST, "上传文件大小超过限制（30MB）");
+    }
+
+    /**
+     * 客户端 Accept 头不接受 JSON
+     * <p>
+     * 这是客户端声明问题，不是服务端故障，因此单独处理：只记 WARN，并返回 406 + JSON。
+     * 不单独处理时它会落进下面的未知异常兜底分支被记成 ERROR，污染日志并触发误报告警
+     * @param ex 内容协商失败异常
+     * @return 错误响应
+     */
+    @ExceptionHandler
+    public ResponseEntity<Result<Void>> exceptionHandler(HttpMediaTypeNotAcceptableException ex){
+        log.warn("客户端不接受应答类型：{}", ex.getMessage());
+        return errorResponse(HttpStatus.NOT_ACCEPTABLE, "客户端不接受应答类型");
+    }
+
+    /**
+     * 参数校验异常：如分页参数超出上限
+     * @param ex 参数异常
+     * @return 错误响应
+     */
+    @ExceptionHandler
+    public ResponseEntity<Result<Void>> exceptionHandler(IllegalArgumentException ex){
+        log.warn("参数异常：{}", ex.getMessage());
+        return errorResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     /**
@@ -163,30 +219,34 @@ public class GlobalExceptionHandler {
      * MyBatis 的约束异常在部分场景下顶层类型是未被 Spring 翻译的 PersistenceException，
      * 会直接命中本兜底分支。这里先遍历异常链尝试识别数据库约束冲突，
      * 识别不到才返回带异常类型的可诊断信息，便于排查。
+     * @param ex 未知异常
+     * @return 错误响应
      */
     @ExceptionHandler
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public Result exceptionHandler(Exception ex){
+    public ResponseEntity<Result<Void>> exceptionHandler(Exception ex){
         String constraintMessage = matchConstraintMessage(ex);
         if (constraintMessage != null) {
             log.warn("数据库约束异常（兜底捕获）：{}", ex.getMessage());
-            return Result.error(constraintMessage);
+            return errorResponse(HttpStatus.BAD_REQUEST, constraintMessage);
         }
         log.error("未知异常（{}）：", ex.getClass().getName(), ex);
         // 不把内部异常类名回显给客户端，细节只留在服务端日志
-        return Result.error(MessageConstant.UNKNOWN_ERROR);
+        return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, MessageConstant.UNKNOWN_ERROR);
     }
 
     /**
-     * 参数校验异常：如分页参数超出上限
-     * @param ex 参数异常
-     * @return 错误提示
+     * 统一构造错误响应
+     * <p>
+     * 显式指定 Content-Type：Spring 在响应头 Content-Type 已确定为具体类型时不再与请求的 Accept 头协商，
+     * 这是错误响应不依赖客户端 Accept 的关键；状态码统一在此处指定，不再使用 @ResponseStatus
+     * @param status HTTP 状态码
+     * @param message 提示信息
+     * @return 统一 JSON 结构的错误响应
      */
-    @ExceptionHandler
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Result illegalArgumentExceptionHandler(IllegalArgumentException ex){
-        log.warn("参数异常：{}", ex.getMessage());
-        return Result.error(ex.getMessage());
+    private ResponseEntity<Result<Void>> errorResponse(HttpStatus status, String message) {
+        return ResponseEntity.status(status)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Result.error(message));
     }
 
     /**

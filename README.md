@@ -412,6 +412,15 @@ Docker 部署通过 `.env` 的 `VISITOR_COOKIE_DOMAIN` 配置。
 >
 > 访客清空 Cookie、换浏览器或换设备后会形成新的访客身份（访客数可能多计一个），这是所有基于客户端标识的匿名统计方案的共同口径；浏览记录本身始终记录每次访问的真实 IP 与页面。
 
+### 错误响应契约
+
+后端是纯 API，**所有错误响应都是 JSON**（`Result` 结构：`code=0`、`msg` 为提示信息），不依赖客户端声明的 `Accept`：
+
+- `GlobalExceptionHandler` 的每个处理方法都返回 `ResponseEntity` 并显式指定 `Content-Type: application/json`。Spring 只有在响应头 `Content-Type` 已是具体类型时才跳过与 `Accept` 的协商，否则客户端只发 `Accept: text/html`（扫描器与部分探针会这样发）时，错误处理器自身会协商失败：异常既写不出去、又被兜底分支记成 ERROR，最终转发到 `/error` 触发 `Circular view path` 自我转发；
+- 状态码沿用原有契约：业务异常 HTTP 200 + `code=0`，令牌异常 401，封禁与游客只读 403，参数校验/约束类异常 400，方法不支持 405，路径不存在 404，未知异常 500；
+- 接口**正常**返回时仍遵循标准内容协商，客户端声明不接受 JSON 会得到 `406` + JSON 错误体，而不是 500 或 Tomcat 的 HTML 错误页；
+- `/error` 由 `JsonErrorController` 接管，容器级错误同样返回 JSON，不再解析视图。
+
 ### Nginx 配置参考
 
 > 抗流量攻击（防盗刷 / CC / DDoS）的分层加固方案、Nginx 限速与真实 IP 还原配置见 [docs/anti-flood-hardening.md](docs/anti-flood-hardening.md)。
