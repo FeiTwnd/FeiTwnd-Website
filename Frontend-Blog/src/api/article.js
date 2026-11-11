@@ -1,4 +1,4 @@
-import request from '@/utils/request'
+import request, { baseURL } from '@/utils/request'
 
 /** 获取已发布文章列表（分页） */
 export const getArticlePage = (page = 1, pageSize = 10) =>
@@ -20,3 +20,12 @@ export const getArticleArchive = () => request.get('/blog/article/archive')
 /** 文章搜索 */
 export const searchArticles = (keyword, page = 1, pageSize = 10) =>
   request.get('/blog/article/search', { params: { keyword, page, pageSize } })
+
+/**
+ * 文章分享二维码图片地址
+ * 图片由浏览器按 img 的缓存策略加载，无需经 axios 取字节再转 URL，因此这里只拼地址
+ * @param {string} slug 文章别名
+ * @returns {string} 同源二维码图片地址
+ */
+export const getArticleQrCodeUrl = (slug) =>
+  `${baseURL}/blog/article/${encodeURIComponent(slug)}/qrcode`

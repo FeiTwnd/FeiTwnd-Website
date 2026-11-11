@@ -27,6 +27,7 @@
 - 留言板（独立于文章的留言系统）
 - 友情链接
 - 文章点赞
+- 文章分享弹窗（展示标题/封面与二维码，可复制链接或直接复制二维码图片；二维码由后端按 slug 实时生成）
 - RSS 订阅（XML Feed + 邮件推送）
 - 自动目录提取（TOC）
 - 暗黑模式（跟随系统 / 手动切换）
@@ -119,6 +120,7 @@
 | WebSocket | 实时通信（在线人数） |
 | Bucket4j | 接口限流 |
 | CommonMark + Jsoup | Markdown 解析 + HTML 清洗 |
+| ZXing core | 生成文章分享二维码 |
 | Thumbnailator + WebP | 图片压缩 |
 | Spring Mail | 邮件发送 |
 

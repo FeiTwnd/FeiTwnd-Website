@@ -44,6 +44,7 @@
         <bucket4j-jcache>8.3.0</bucket4j-jcache>
         <cache-api>1.1.1</cache-api>
         <ip2region>3.3.7</ip2region>
+        <zxing.version>3.5.3</zxing.version>
         <langchain4j>1.9.1</langchain4j>
     </properties>
 
@@ -206,6 +207,13 @@
                 <groupId>org.jsoup</groupId>
                 <artifactId>jsoup</artifactId>
                 <version>${jsoup.version}</version>
+            </dependency>
+
+            <!-- 二维码生成（文章分享用）：只用 core，位矩阵转 PNG 在工具类里手写 -->
+            <dependency>
+                <groupId>com.google.zxing</groupId>
+                <artifactId>core</artifactId>
+                <version>${zxing.version}</version>
             </dependency>
 
             <!-- 令牌桶限流 -->

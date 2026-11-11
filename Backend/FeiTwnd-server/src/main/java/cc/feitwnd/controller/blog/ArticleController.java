@@ -1,19 +1,25 @@
 package cc.feitwnd.controller.blog;
 
 import cc.feitwnd.annotation.RateLimit;
+import cc.feitwnd.properties.WebsiteProperties;
 import cc.feitwnd.result.PageResult;
 import cc.feitwnd.result.Result;
 import cc.feitwnd.service.article.ArticleService;
 import cc.feitwnd.service.visitor.VisitorTokenService;
 import cc.feitwnd.utils.IpUtil;
+import cc.feitwnd.utils.QrCodeUtil;
 import cc.feitwnd.vo.ArticleArchiveVO;
 import cc.feitwnd.vo.BlogArticleDetailVO;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -33,7 +39,13 @@ public class ArticleController {
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
+    @Autowired
+    private WebsiteProperties websiteProperties;
+
     private static final String VIEW_COUNT_KEY = "article:viewCount";
+
+    /** 分享二维码边长（像素）：弹窗内展示约 130px，480 在 2x/3x 屏下依然清晰 */
+    private static final int SHARE_QR_SIZE = 480;
 
     /**
      * 获取已发布文章列表（分页）
@@ -69,6 +81,28 @@ public class ArticleController {
             articleDetail.setViewCount(articleDetail.getViewCount() + pendingCount);
         }
         return Result.success(articleDetail);
+    }
+
+    /**
+     * 获取文章分享二维码（PNG）
+     * <p>
+     * 二维码内容由服务端按配置的博客地址拼出，不接受前端传入任意 URL，避免接口被当成通用二维码生成器；
+     * 生成过程不查库，扫描类请求也不会带来数据库压力
+     * @param slug 文章别名
+     * @return PNG 图片；内容只与 slug 有关，允许浏览器缓存一天，避免每次打开分享弹窗都回源
+     */
+    @GetMapping(value = "/{slug}/qrcode", produces = MediaType.IMAGE_PNG_VALUE)
+    @RateLimit(type = RateLimit.Type.IP, tokens = 30, burstCapacity = 45,
+            timeWindow = 1, timeUnit = java.util.concurrent.TimeUnit.MINUTES,
+            message = "访问过于频繁，请稍后再试")
+    public ResponseEntity<byte[]> getShareQrCode(@PathVariable String slug) {
+        String shareUrl = websiteProperties.getBlog() + "/article/" + slug;
+        byte[] png = QrCodeUtil.toPng(shareUrl, SHARE_QR_SIZE);
+        log.info("博客端获取文章分享二维码: slug={}", slug);
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
+                .body(png);
     }
 
     /**
