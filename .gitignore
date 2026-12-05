@@ -95,3 +95,6 @@ nohup.out
 
 CLAUDE.md
 AGENTS.md
+
+# 本地部署备份（数据库导出/旧jar/旧站点产物，含业务数据，禁止入库）
+backups/
