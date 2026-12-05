@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useBlogStore, useVisitorStore } from '@/stores'
+import { SITE_NAME } from '@/constants'
 import { addSubscription, checkSubscription, unsubscribe } from '@/api/rss'
 
 const router = useRouter()
@@ -177,7 +178,7 @@ const goTag = (slug) => {
             loading="lazy"
           />
         </div>
-        <h3 class="info-name">{{ info.nickname || 'FeiTwnd' }}</h3>
+        <h3 class="info-name">{{ info.nickname || SITE_NAME }}</h3>
         <p v-if="info.tag" class="info-tag">{{ info.tag }}</p>
         <p v-if="info.description" class="info-description">
           {{ info.description }}

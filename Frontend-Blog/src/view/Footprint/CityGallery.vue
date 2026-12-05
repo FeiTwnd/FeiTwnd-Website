@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getVisibleFootprints, getCityImages } from '@/api/footprint'
+import { SITE_NAME } from '@/constants'
 import { useThemeStore, useVisitorStore } from '@/stores'
 
 const route = useRoute()
@@ -212,7 +213,7 @@ watch(lightboxVisible, (v) => {
 
 onMounted(async () => {
   document.documentElement.classList.add('city-gallery-page')
-  document.title = '城市图集 - FeiTwnd'
+  document.title = `城市图集 - ${SITE_NAME}`
 
   useVisitorStore().record()
 

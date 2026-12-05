@@ -6,6 +6,7 @@ import { MapChart } from 'echarts/charts'
 import { TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import { getVisibleFootprints } from '@/api/footprint'
+import { SITE_NAME } from '@/constants'
 
 echarts.use([MapChart, TooltipComponent, CanvasRenderer])
 
@@ -242,7 +243,7 @@ const initChart = () => {
 
 onMounted(async () => {
   document.documentElement.classList.add('footprint-page')
-  document.title = '足迹 - FeiTwnd'
+  document.title = `足迹 - ${SITE_NAME}`
 
   useVisitorStore().record()
 

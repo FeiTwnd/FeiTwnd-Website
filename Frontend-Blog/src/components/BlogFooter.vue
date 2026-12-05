@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getConfigByKey } from '@/api/systemConfig'
+import { SITE_NAME } from '@/constants'
 
 const icpBeian = ref('')
 const gonganBeian = ref('')
@@ -42,7 +43,7 @@ onMounted(async () => {
         >
       </div>
       <div class="footer-copy">
-        &copy; {{ startYear ? `${startYear}-` : '' }}{{ currentYear }} FeiTwnd.
+        &copy; {{ startYear ? `${startYear}-` : '' }}{{ currentYear }} {{ SITE_NAME }}.
         All rights reserved.
       </div>
       <div class="footer-links">

@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { SITE_NAME } from '@/constants'
 
 let footprintEnabled = null
 
@@ -93,7 +94,7 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
-  document.title = to.meta.title ? `${to.meta.title} - FeiTwnd` : 'FeiTwnd'
+  document.title = to.meta.title ? `${to.meta.title} - ${SITE_NAME}` : SITE_NAME
 
   if (to.path.startsWith('/footprint')) {
     if (footprintEnabled === null) {

@@ -2,6 +2,7 @@
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useBlogStore, useThemeStore } from '@/stores'
+import { SITE_NAME } from '@/constants'
 import { getConfigByKey } from '@/api/systemConfig'
 
 const router = useRouter()
@@ -35,6 +36,7 @@ const mobileNavVisible = ref(false)
 
 /* 足迹开关 */
 const footprintEnabled = ref(false)
+const homeUrl = ref('https://turbo.lhaox.com')
 
 const fetchFootprintConfig = async () => {
   try {
@@ -42,6 +44,14 @@ const fetchFootprintConfig = async () => {
     footprintEnabled.value = res?.data?.data?.configValue === 'true'
   } catch {
     /* keep false */
+  }
+  try {
+    const homeRes = await getConfigByKey('website-home')
+    if (homeRes?.data?.data?.configValue) {
+      homeUrl.value = homeRes.data.data.configValue
+    }
+  } catch {
+    /* keep default */
   }
 }
 
@@ -93,7 +103,7 @@ const navItems = computed(() => {
     {
       label: '主页',
       icon: 'icon-zhuye',
-      href: 'https://feitwnd.cc',
+      href: homeUrl.value,
       external: true
     },
     { label: '博客', icon: 'icon-boke', to: '/' },
@@ -150,7 +160,9 @@ const navTo = (item) => {
   <header class="site-header" :class="{ scrolled, dark: themeStore.isDark }">
     <div class="header-inner">
       <div class="header-left">
-        <router-link to="/" class="site-title">FeiTwnd's Blog</router-link>
+        <router-link to="/" class="site-title"
+          >{{ blogStore.personalInfo.nickname || SITE_NAME }}'s Blog</router-link
+        >
         <nav class="nav-desktop">
           <template v-for="item in navItems" :key="item.label">
             <a

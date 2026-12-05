@@ -3,6 +3,7 @@ import { ref, inject, onMounted, watch, computed, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useVisitorStore, useBlogStore, useThemeStore } from '@/stores'
 import { getArticleBySlug } from '@/api/article'
+import { SITE_NAME } from '@/constants'
 import {
   getCommentTree,
   submitComment,
@@ -89,7 +90,7 @@ const loadArticle = async (slug) => {
   try {
     const res = await getArticleBySlug(slug)
     article.value = res.data.data
-    document.title = `${article.value.title} - FeiTwnd`
+    document.title = `${article.value.title} - ${SITE_NAME}`
     // 更新 Hero
     articleTitle.value = article.value.title
     articleCover.value = article.value.coverImage || ''

@@ -1,6 +1,7 @@
 <script setup>
 import { inject, onMounted, computed } from 'vue'
 import { useBlogStore } from '@/stores'
+import { SITE_NAME } from '@/constants'
 import SidebarCard from '@/components/SidebarCard.vue'
 
 const blogStore = useBlogStore()
@@ -40,7 +41,7 @@ onMounted(() => {
             <div class="section-body">
               <p>
                 你好，我是
-                <strong>FeiTwnd</strong>，一名喜欢折腾代码的普通计科学生。
+                <strong>{{ SITE_NAME }}</strong>，一名喜欢折腾代码的普通计科学生。
               </p>
               <p>
                 江西理工大学计算机科学与技术 24
