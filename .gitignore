@@ -98,3 +98,6 @@ AGENTS.md
 
 # 本地部署备份（数据库导出/旧jar/旧站点产物，含业务数据，禁止入库）
 backups/
+
+# AI 秘钥与本地启动脚本（不入库）
+Backend/ai.env
