@@ -171,9 +171,8 @@ public class AdminServiceImpl implements AdminService {
         if(!adminChangePasswordDTO.getNewPassword().equals(adminChangePasswordDTO.getConfirmNewPassword())){
             throw new PasswordErrorException(MessageConstant.NEW_PASSWORD_NOT_MATCH);
         }
-        // 验证旧密码是否正确
-        String hashedOldPassword = encryptPasswordService.hashPassword(adminChangePasswordDTO.getOldPassword(), admin.getSalt());
-        if(!hashedOldPassword.equals(admin.getPassword())){
+        // 验证旧密码是否正确（用 matches 而非重新 encode：PBKDF2 哈希内嵌随机盐，重算结果必然不同）
+        if(!encryptPasswordService.verifyPassword(adminChangePasswordDTO.getOldPassword(), admin.getPassword(), admin.getSalt())){
             throw new PasswordErrorException(MessageConstant.OLD_PASSWORD_ERROR);
         }
         // 获取加密后的新密码
