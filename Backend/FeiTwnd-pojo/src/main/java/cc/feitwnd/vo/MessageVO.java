@@ -28,7 +28,10 @@ public class MessageVO implements Serializable {
     private Integer isMarkdown;
     private Long visitorId;
     private String nickname;
-    private String emailOrQq;
+    /**
+     * 头像地址（仅当填写的是QQ号或QQ邮箱时由服务端下发，其余邮箱一律不下发）
+     */
+    private String avatar;
     private String location;
     private String userAgentOs;
     private String userAgentBrowser;

@@ -19,6 +19,8 @@ public class AliOssUtil {
     private String accessKeyId;
     private String accessKeySecret;
     private String bucketName;
+    /** CDN 加速域名（可选）：配置后返回的访问 URL 使用 CDN 域名而非 OSS 直链，防盗刷需配合私有 Bucket + CDN 私有回源 */
+    private String cdnDomain;
 
     /**
      * 文件上传
@@ -38,31 +40,28 @@ public class AliOssUtil {
             // 创建PutObject请求。
             ossClient.putObject(bucketName, objectName, new ByteArrayInputStream(bytes));
         } catch (OSSException oe) {
-            System.out.println("Caught an OSSException, which means your request made it to OSS, "
-                    + "but was rejected with an error response for some reason.");
-            System.out.println("Error Message:" + oe.getErrorMessage());
-            System.out.println("Error Code:" + oe.getErrorCode());
-            System.out.println("Request ID:" + oe.getRequestId());
-            System.out.println("Host ID:" + oe.getHostId());
+            // 上传失败必须向上抛，绝不能静默后返回假 URL，否则前端会持久化一个不存在的链接
+            log.error("OSS 上传失败（服务端拒绝）: objectName={}, code={}, message={}, requestId={}",
+                    objectName, oe.getErrorCode(), oe.getErrorMessage(), oe.getRequestId());
+            throw new RuntimeException("OSS 上传失败: " + oe.getErrorMessage(), oe);
         } catch (ClientException ce) {
-            System.out.println("Caught an ClientException, which means the client encountered "
-                    + "a serious internal problem while trying to communicate with OSS, "
-                    + "such as not being able to access the network.");
-            System.out.println("Error Message:" + ce.getMessage());
+            log.error("OSS 上传失败（客户端异常）: objectName={}, message={}",
+                    objectName, ce.getMessage());
+            throw new RuntimeException("OSS 上传失败: " + ce.getMessage(), ce);
         } finally {
             if (ossClient != null) {
                 ossClient.shutdown();
             }
         }
 
-        //文件访问路径规则 https://BucketName.Endpoint/ObjectName
+        // 访问 URL：优先使用 CDN 域名（防盗刷场景，浏览器只接触 CDN），否则退回 OSS 直链
         StringBuilder stringBuilder = new StringBuilder("https://");
-        stringBuilder
-                .append(bucketName)
-                .append(".")
-                .append(endpoint)
-                .append("/")
-                .append(objectName);
+        if (cdnDomain != null && !cdnDomain.isBlank()) {
+            stringBuilder.append(cdnDomain);
+        } else {
+            stringBuilder.append(bucketName).append(".").append(endpoint);
+        }
+        stringBuilder.append("/").append(objectName);
 
         log.info("文件上传到:{}", stringBuilder.toString());
 

@@ -3,7 +3,7 @@ package cc.feitwnd.controller.admin;
 import cc.feitwnd.annotation.RateLimit;
 import cc.feitwnd.dto.*;
 import cc.feitwnd.result.Result;
-import cc.feitwnd.service.AdminService;
+import cc.feitwnd.service.system.AdminService;
 import cc.feitwnd.vo.AdminLoginVO;
 import cc.feitwnd.vo.AdminVO;
 import jakarta.validation.Valid;
@@ -29,7 +29,8 @@ public class AdminController {
     @RateLimit(type = RateLimit.Type.IP, tokens = 5, burstCapacity = 8,
             timeWindow = 60, message = "操作过于频繁，请稍后再试")
     public Result sendCode(@RequestBody SendCodeDTO sendCodeDTO) {
-        log.info("发送验证码,{}", sendCodeDTO);
+        // 只记录账号，避免把验证码相关字段写入日志
+        log.info("发送验证码, username={}", sendCodeDTO.getUsername());
         adminService.sendVerifyCode(sendCodeDTO.getUsername());
         return Result.success();
     }
@@ -41,7 +42,8 @@ public class AdminController {
     @RateLimit(type = RateLimit.Type.IP, tokens = 5, burstCapacity = 8,
             timeWindow = 60, message = "操作过于频繁，请稍后再试")
     public Result<AdminLoginVO> AdminLogin(@Valid @RequestBody AdminLoginDTO adminLoginDTO) throws Exception {
-        log.info("管理员登录：{}", adminLoginDTO);
+        // 禁止打印 DTO：其中含明文口令
+        log.info("管理员登录, username={}", adminLoginDTO.getUsername());
         AdminLoginVO adminLoginVO = adminService.login(adminLoginDTO);
         return Result.success(adminLoginVO);
     }
@@ -70,7 +72,8 @@ public class AdminController {
      */
     @PutMapping("/changePassword")
     public Result changePassword(@Valid @RequestBody AdminChangePasswordDTO adminChangePasswordDTO) throws Exception {
-        log.info("管理员修改密码：{}", adminChangePasswordDTO);
+        // 禁止打印 DTO：其中含旧/新明文口令
+        log.info("管理员修改密码");
         adminService.changePassword(adminChangePasswordDTO);
         return Result.success();
     }
@@ -90,7 +93,8 @@ public class AdminController {
      */
     @PutMapping("/changeEmail")
     public Result changeEmail(@Valid @RequestBody AdminChangeEmailDTO adminChangeEmailDTO) {
-        log.info("管理员换绑邮箱：{}", adminChangeEmailDTO);
+        // 禁止打印 DTO：其中含邮箱等个人信息
+        log.info("管理员换绑邮箱");
         adminService.changeEmail(adminChangeEmailDTO);
         return Result.success();
     }

@@ -29,39 +29,74 @@ public class IpUtil {
         }
     }
 
-    // 获取真实IP地址（兼容CDN/反向代理）
+    /**
+     * 获取真实客户端 IP。
+     *
+     * 安全说明：只信任反向代理注入的 X-Real-IP。本项目 Nginx 统一用
+     * `proxy_set_header X-Real-IP $remote_addr` 覆盖该头，并清空 CF-Connecting-IP、
+     * True-Client-IP、Ali-CDN-Real-IP 等可被客户端伪造的头；
+     * 若采信这些头，攻击者每次换一个值就能让 IP 维度限流与封禁完全失效。
+     * 站点接入 CDN 时，请在 Nginx 用 set_real_ip_from + real_ip_header 还原真实 IP，
+     * 这样 X-Real-IP 就等同于客户端真实地址。
+     *
+     * @param request 请求对象
+     * @return 客户端 IP
+     */
     public static String getClientIp(HttpServletRequest request) {
-        // CDN专用头（优先级最高）
-        String ip = request.getHeader("CF-Connecting-IP");      // Cloudflare
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("True-Client-IP");            // Cloudflare Enterprise / Akamai
-        }
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("Ali-CDN-Real-IP");           // 阿里云CDN
-        }
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("X-Real-IP");                 // Nginx / 通用CDN
-        }
-        // 标准代理头
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("X-Forwarded-For");
-        }
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("Proxy-Client-IP");
-        }
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("WL-Proxy-Client-IP");
-        }
+        String ip = request.getHeader("X-Real-IP");
         if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
             ip = request.getRemoteAddr();
         }
 
-        // 多级代理时，取第一个IP（即真实客户端IP）
+        // 兜底：多级代理时取第一个 IP
         if (ip != null && ip.contains(",")) {
             ip = ip.split(",")[0].trim();
         }
 
         return ip;
+    }
+
+    /**
+     * 判断是否为回环/内网/链路本地地址。
+     * 这类请求来自容器内部、健康检查或反向代理自身，不是真实访客，
+     * 不应写入访客表与浏览表（否则会污染统计并产生无意义数据）。
+     *
+     * @param ip IP 地址字符串
+     * @return 是回环或内网地址返回 true
+     */
+    public static boolean isInternalIp(String ip) {
+        if (ip == null || ip.isEmpty()) {
+            return true;
+        }
+        String value = ip.trim().toLowerCase();
+
+        // IPv4 映射的 IPv6（如 ::ffff:127.0.0.1）：必须先剥离前缀，否则会被当成普通 IPv6 判断
+        if (value.startsWith("::ffff:")) {
+            value = value.substring(7);
+        }
+
+        // IPv6：回环 ::1、链路本地 fe80::/10、唯一本地 fc00::/7
+        if (value.contains(":")) {
+            return "::1".equals(value) || "0:0:0:0:0:0:0:1".equals(value)
+                    || value.startsWith("fe80") || value.startsWith("fc") || value.startsWith("fd");
+        }
+
+        String[] parts = value.split("\\.");
+        if (parts.length != 4) {
+            return false;
+        }
+        try {
+            int first = Integer.parseInt(parts[0]);
+            int second = Integer.parseInt(parts[1]);
+            // 10.0.0.0/8、127.0.0.0/8、172.16.0.0/12、192.168.0.0/16、169.254.0.0/16
+            return first == 10
+                    || first == 127
+                    || (first == 172 && second >= 16 && second <= 31)
+                    || (first == 192 && second == 168)
+                    || (first == 169 && second == 254);
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     // 获取IP地址信息

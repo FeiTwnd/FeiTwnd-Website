@@ -61,9 +61,23 @@ expo-env.d.ts
 *.tsbuildinfo
 
 # Package manager files
+# 锁文件不入库（依赖安装结果不保证可复现）
 pnpm-lock.yaml
 yarn.lock
 package-lock.json
+
+# 例外：后端日志 bind mount 目录需要保留占位文件，确保目录存在且可被 git 跟踪
+# （上面的 `logs/` 规则会忽略任意层级的 logs 目录，这里显式放行部署用的这一个）
+!docker/app/logs/
+!docker/app/logs/.gitkeep
+
+# 数据库备份产物（含业务数据，禁止入库），仅保留目录占位文件
+docker/backups/*
+!docker/backups/.gitkeep
+
+# 本机自用（不进仓库）
+# 服务器 Nginx 配置备份：本地维护、同步到服务器用，不提交
+/Nginx/
 
 # Configuration files with sensitive data
 **/application.yml

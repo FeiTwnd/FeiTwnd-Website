@@ -55,12 +55,28 @@
 
     <!-- ===== 博客端查询 ===== -->
 
+    <!--
+        公开接口不下发 email_or_qq，避免访客邮箱被采集；
+        但QQ头像需要QQ号才能拼地址，因此只在“填的是QQ号或QQ邮箱”时下发头像，
+        其余邮箱一律不下发，既还原头像又不扩大邮箱暴露面
+    -->
+    <sql id="qqAvatarColumn">
+        case
+            when email_or_qq regexp '^[0-9]{5,11}$'
+                then concat('https://q1.qlogo.cn/g?b=qq&amp;nk=', email_or_qq, '&amp;s=640')
+            when email_or_qq regexp '^[0-9]{5,11}@[qQ][qQ][.]com$'
+                then concat('https://q1.qlogo.cn/g?b=qq&amp;nk=', substring_index(email_or_qq, '@', 1), '&amp;s=640')
+        end as avatar
+    </sql>
+
     <select id="getApprovedList" resultType="cc.feitwnd.vo.MessageVO">
         select id, root_id, parent_id, parent_nickname, content, content_html, is_markdown,
-               visitor_id, nickname, email_or_qq, location, user_agent_os, user_agent_browser,
-               is_approved, is_secret, is_admin_reply, create_time
+               visitor_id, nickname, location, user_agent_os, user_agent_browser,
+               is_approved, is_secret, is_admin_reply, create_time,
+               <include refid="qqAvatarColumn"/>
         from messages
         where (is_approved = 1 or visitor_id = #{visitorId})
+          and (ifnull(is_secret, 0) = 0 or visitor_id = #{visitorId})
         order by create_time asc
     </select>
 

@@ -185,18 +185,12 @@ const resetForm = () => {
 const isMine = (msg) =>
   msg.visitorId && msg.visitorId === visitorStore.visitorId
 
-/* 头像 */
+/* 头像：博主回复用个人信息头像，其余用服务端下发的QQ头像（仅填QQ号或QQ邮箱的留言有值） */
 const getAvatarUrl = (msg) => {
-  // 如果是博主回复，使用个人信息的头像
   if (msg.isAdminReply && blogStore.personalInfo?.avatar) {
     return blogStore.personalInfo.avatar
   }
-  const eq = msg.emailOrQq
-  if (!eq) return ''
-  if (/^\d{5,11}$/.test(eq)) return `https://q1.qlogo.cn/g?b=qq&nk=${eq}&s=640`
-  const m = eq.match(/^(\d{5,11})@qq\.com$/i)
-  if (m) return `https://q1.qlogo.cn/g?b=qq&nk=${m[1]}&s=640`
-  return ''
+  return msg.avatar || ''
 }
 const getInitial = (name) => (name ? name.charAt(0).toUpperCase() : '?')
 
@@ -219,7 +213,7 @@ const totalCount = computed(() => {
 
 onMounted(() => {
   articleTitle.value = '留言板'
-  articleMeta.value = '说点什么吧'
+  articleMeta.value = ['说点什么吧']
   form.value.nickname = visitorStore.nickname || ''
   form.value.emailOrQq = visitorStore.email || ''
   load()

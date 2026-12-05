@@ -132,6 +132,12 @@
             <artifactId>jsoup</artifactId>
         </dependency>
 
+        <!-- 二维码生成（文章分享用） -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+        </dependency>
+
         <!-- ip2region 离线IP地址库 -->
         <dependency>
             <groupId>org.lionsoul</groupId>

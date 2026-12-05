@@ -22,8 +22,11 @@ public class Visitors implements Serializable {
 
     private Long id;
 
-    // 访客指纹,用于唯一标识访客
+    // 访客指纹,设备特征，用于身份兜底与无Cookie时的缝合
     private String fingerprint;
+
+    // 访客身份key,服务端签发的匿名身份标识（第一方Cookie），唯一
+    private String visitorKey;
 
     // 会话ID(当前浏览器会话)
     private String sessionId;

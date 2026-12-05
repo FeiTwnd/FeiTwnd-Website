@@ -27,13 +27,13 @@
         <mybatis.spring>3.0.3</mybatis.spring>
         <lombok>1.18.40</lombok>
         <pagehelper>1.4.7</pagehelper>
-        <knife4j>4.5.0</knife4j>
         <aspectj>1.9.20.1</aspectj>
         <jjwt>0.12.5</jjwt>
         <aliyun-sdk-oss>3.17.4</aliyun-sdk-oss>
         <jakarta.version>4.0.1</jakarta.version>
         <fastjson>2.0.50</fastjson>
         <commons.lang>2.6</commons.lang>
+        <commons.lang3>3.17.0</commons.lang3>
         <druid>1.2.20</druid>
         <thumbnailator>0.4.20</thumbnailator>
         <imageio-webp>3.9.4</imageio-webp>
@@ -44,6 +44,7 @@
         <bucket4j-jcache>8.3.0</bucket4j-jcache>
         <cache-api>1.1.1</cache-api>
         <ip2region>3.3.7</ip2region>
+        <zxing.version>3.5.3</zxing.version>
         <langchain4j>1.9.1</langchain4j>
     </properties>
 
@@ -69,13 +70,6 @@
                 <groupId>com.github.pagehelper</groupId>
                 <artifactId>pagehelper-spring-boot-starter</artifactId>
                 <version>${pagehelper}</version>
-            </dependency>
-
-            <!-- Knife4j -->
-            <dependency>
-                <groupId>com.github.xiaoymin</groupId>
-                <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
-                <version>${knife4j}</version>
             </dependency>
 
             <!-- Aspectj -->
@@ -145,6 +139,13 @@
                 <version>${commons.lang}</version>
             </dependency>
 
+            <!-- commons-lang3（原由 springdoc 传递引入，移除文档依赖后显式声明） -->
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-lang3</artifactId>
+                <version>${commons.lang3}</version>
+            </dependency>
+
             <!-- Druid -->
             <dependency>
                 <groupId>com.alibaba</groupId>
@@ -206,6 +207,13 @@
                 <groupId>org.jsoup</groupId>
                 <artifactId>jsoup</artifactId>
                 <version>${jsoup.version}</version>
+            </dependency>
+
+            <!-- 二维码生成（文章分享用）：只用 core，位矩阵转 PNG 在工具类里手写 -->
+            <dependency>
+                <groupId>com.google.zxing</groupId>
+                <artifactId>core</artifactId>
+                <version>${zxing.version}</version>
             </dependency>
 
             <!-- 令牌桶限流 -->
@@ -292,7 +300,7 @@
 
     <!-- 可插拔扩展模块：默认不构建，需显式激活对应 profile（如 -Pwith-ai）才会进入构建与打包 -->
     <profiles>
-        <!-- AI 摘要模块：激活后构建 FeiTwnd-ai 并打进最终产物，未激活时完全不引入 langchain4j 依赖 -->
+        <!-- AI 模块：激活后构建 FeiTwnd-ai 并打进最终产物，未激活时完全不引入 langchain4j 依赖 -->
         <profile>
             <id>with-ai</id>
             <modules>

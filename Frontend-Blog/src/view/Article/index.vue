@@ -2,7 +2,7 @@
 import { ref, inject, onMounted, watch, computed, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useVisitorStore, useBlogStore, useThemeStore } from '@/stores'
-import { getArticleBySlug } from '@/api/article'
+import { getArticleBySlug, getArticleQrCodeUrl } from '@/api/article'
 import { SITE_NAME } from '@/constants'
 import {
   getCommentTree,
@@ -96,30 +96,21 @@ const loadArticle = async (slug) => {
     articleCover.value = article.value.coverImage || ''
     const items = []
     if (article.value.publishTime)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-time"></i>${article.value.publishTime.slice(0, 16).replace('T', ' ')}</span>`
-      )
+      items.push({
+        icon: 'icon-time',
+        text: article.value.publishTime.slice(0, 16).replace('T', ' ')
+      })
     if (article.value.viewCount != null)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-eye"></i>${article.value.viewCount} 浏览</span>`
-      )
+      items.push({ icon: 'icon-eye', text: `${article.value.viewCount} 浏览` })
     if (article.value.commentCount != null)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-pinglun"></i>${article.value.commentCount} 评论</span>`
-      )
+      items.push({ icon: 'icon-pinglun', text: `${article.value.commentCount} 评论` })
     if (article.value.categoryName)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-folder"></i>${article.value.categoryName}</span>`
-      )
+      items.push({ icon: 'icon-folder', text: article.value.categoryName })
     if (article.value.wordCount)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-guidang"></i>${article.value.wordCount} 字</span>`
-      )
+      items.push({ icon: 'icon-guidang', text: `${article.value.wordCount} 字` })
     if (article.value.readingTime)
-      items.push(
-        `<span class="meta-item"><i class="iconfont icon-time"></i>${article.value.readingTime} 分钟</span>`
-      )
-    articleMeta.value = items.join('<span class="meta-dot">·</span>')
+      items.push({ icon: 'icon-time', text: `${article.value.readingTime} 分钟` })
+    articleMeta.value = items
     loadComments()
     checkLike()
     loadCaptcha()
@@ -297,29 +288,72 @@ const doDelete = async (c) => {
 const fmtDate = (d) => (d ? d.slice(0, 16).replace('T', ' ') : '')
 const isOwn = (c) => c.visitorId && c.visitorId === visitorStore.visitorId
 
-/* 头像 */
+/* 头像：博主回复用个人信息头像，其余用服务端下发的QQ头像（仅填QQ号或QQ邮箱的评论有值） */
 const getAvatarUrl = (c) => {
-  // 如果是博主回复，使用个人信息的头像
   if (c.isAdminReply && blogStore.personalInfo?.avatar) {
     return blogStore.personalInfo.avatar
   }
-  const eq = c.emailOrQq
-  if (!eq) return ''
-  // 纯数字 → QQ号
-  if (/^\d{5,11}$/.test(eq)) return `https://q1.qlogo.cn/g?b=qq&nk=${eq}&s=640`
-  // @qq.com → 提取QQ号
-  const m = eq.match(/^(\d{5,11})@qq\.com$/i)
-  if (m) return `https://q1.qlogo.cn/g?b=qq&nk=${m[1]}&s=640`
-  return ''
+  return c.avatar || ''
 }
 const getInitial = (name) => (name ? name.charAt(0).toUpperCase() : '?')
 
-const copyLink = async () => {
+/* ===== 分享弹窗 =====
+   分享链接固定为当前文章页地址；二维码由后端按 slug 生成，前端只负责展示与复制 */
+const shareVisible = ref(false)
+const qrCopying = ref(false)
+const shareUrl = computed(() => window.location.origin + route.path)
+const shareQrUrl = computed(() => getArticleQrCodeUrl(route.params.slug))
+
+const openShare = () => {
+  shareVisible.value = true
+}
+
+/** 复制文章链接 */
+const copyShareUrl = async () => {
   try {
-    await navigator.clipboard.writeText(window.location.href)
+    await navigator.clipboard.writeText(shareUrl.value)
     ElMessage.success('链接已复制')
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error('复制失败，请手动选中链接复制')
+  }
+}
+
+/** 下载二维码图片：剪贴板写图片不受支持时作为兜底 */
+const downloadQrImage = () => {
+  const safeTitle = (article.value?.title || '文章').replace(
+    /[\\/:*?"<>|]/g,
+    '-'
+  )
+  const a = document.createElement('a')
+  a.href = shareQrUrl.value
+  a.download = `${safeTitle}-二维码.png`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+}
+
+/** 点击二维码复制图片；浏览器不支持写图片到剪贴板时退化为下载 */
+const copyQrImage = async () => {
+  if (qrCopying.value) return
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
+    downloadQrImage()
+    ElMessage.warning('当前浏览器不支持复制图片，已改为下载')
+    return
+  }
+  qrCopying.value = true
+  try {
+    const res = await fetch(shareQrUrl.value)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    await navigator.clipboard.write([
+      new ClipboardItem({ 'image/png': await res.blob() })
+    ])
+    ElMessage.success('二维码已复制')
+  } catch {
+    // 复制失败可能是权限或浏览器能力问题，下载一份同样能让用户拿去分享
+    downloadQrImage()
+    ElMessage.warning('复制图片失败，已改为下载')
+  } finally {
+    qrCopying.value = false
   }
 }
 
@@ -394,6 +428,10 @@ onMounted(() => {
 
             <!-- 正文 -->
             <div class="article-content">
+              <!-- 正文用 MdPreview 渲染 Markdown：代码高亮、语言标签、复制代码按钮、代码折叠都由
+                   该组件生成；服务端 contentHtml 里只有裸的 pre/code，没有 md-editor-code 结构，
+                   改用它代码块会退化成无高亮的纯色块。
+                   文章正文仅管理端可写入，服务端仍会重新生成净化后的 contentHtml 供 RSS 等消费方 -->
               <MdPreview
                 v-if="hasMarkdown"
                 editorId="blog-article-preview"
@@ -403,6 +441,7 @@ onMounted(() => {
                 codeTheme="atom"
                 class="md-preview-fill"
               />
+              <!-- 兜底：旧数据可能只存了 HTML 正文而没有 Markdown 源，此时渲染服务端净化后的 HTML -->
               <div v-else v-html="lazyContentHtml" class="fallback-content" />
             </div>
 
@@ -417,7 +456,7 @@ onMounted(() => {
                 <i class="iconfont icon-dianzan" />
                 <span>{{ article.likeCount ?? 0 }}</span>
               </button>
-              <button class="action-icon" @click="copyLink" title="复制链接">
+              <button class="action-icon" @click="openShare" title="分享">
                 <i class="iconfont icon-zhuanfa" />
               </button>
             </div>
@@ -788,6 +827,54 @@ onMounted(() => {
     </template>
 
     <div v-else class="not-found">文章不存在</div>
+
+    <!-- 分享弹窗：先让用户看到要分享的标题、博客名与封面，再选择复制链接或复制二维码 -->
+    <el-dialog
+      v-model="shareVisible"
+      title="分享文章"
+      width="620px"
+      :append-to-body="true"
+      class="share-dialog"
+    >
+      <div class="share-body">
+        <div class="share-preview">
+          <img
+            v-if="article?.coverImage"
+            :src="article.coverImage"
+            class="share-cover"
+            alt="文章封面"
+          />
+          <div class="share-preview-text">
+            <span class="share-site">{{ blogStore.personalInfo.nickname || SITE_NAME }}'s Blog</span>
+            <h3 class="share-title">{{ article?.title }}</h3>
+            <p class="share-desc">扫码打开文章，或复制下方链接分享给朋友</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="share-qr"
+          :class="{ copying: qrCopying }"
+          title="点击复制二维码图片"
+          @click="copyQrImage"
+        >
+          <img :src="shareQrUrl" class="share-qr-img" alt="分享二维码" />
+          <span class="share-qr-tip">{{
+            qrCopying ? '复制中...' : '点击复制二维码'
+          }}</span>
+        </button>
+      </div>
+
+      <div class="share-link-row">
+        <input
+          class="share-link-input"
+          :value="shareUrl"
+          readonly
+          @focus="$event.target.select()"
+        />
+        <button class="share-copy-btn" @click="copyShareUrl">复制链接</button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -1488,6 +1575,139 @@ onMounted(() => {
   font-size: 16px;
 }
 
+/* ===== 分享弹窗 ===== */
+.share-body {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
+.share-preview {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--blog-border-light);
+  border-radius: 10px;
+  background: var(--blog-bg);
+}
+.share-cover {
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--blog-hover);
+}
+.share-preview-text {
+  min-width: 0;
+}
+.share-site {
+  font-size: 12px;
+  color: var(--blog-text3);
+}
+.share-title {
+  margin: 6px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--blog-text);
+  /* 标题最多两行，避免长标题把封面卡片撑得过高 */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.share-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--blog-text2);
+}
+.share-qr {
+  flex-shrink: 0;
+  width: 168px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed var(--blog-border);
+  border-radius: 10px;
+  /* 二维码必须白底黑码，暗色主题下也不跟随页面变暗，否则扫码识别率会下降 */
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.share-qr:hover {
+  border-color: var(--blog-text2);
+}
+.share-qr.copying {
+  opacity: 0.7;
+  cursor: progress;
+}
+.share-qr-img {
+  display: block;
+  width: 132px;
+  height: 132px;
+}
+.share-qr-tip {
+  font-size: 12px;
+  color: #606266;
+}
+.share-link-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.share-link-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--blog-border);
+  border-radius: 6px;
+  background: var(--blog-bg);
+  color: var(--blog-text);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.share-link-input:focus {
+  border-color: var(--blog-text2);
+}
+.share-copy-btn {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 6px;
+  /* 用文字色作底色、卡片色作文字色：明暗主题下都能得到对比清晰的反色按钮 */
+  background: var(--blog-text);
+  color: var(--blog-card);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.share-copy-btn:hover {
+  opacity: 0.8;
+}
+
+@media (max-width: 640px) {
+  .share-body {
+    flex-direction: column;
+  }
+  /* 窄屏下二维码保持原尺寸居中，拉满整行会变成一大块白底 */
+  .share-qr {
+    align-self: center;
+  }
+}
+
 @media (max-width: 960px) {
   .article-layout {
     flex-direction: column;
@@ -1518,6 +1738,14 @@ onMounted(() => {
 </style>
 
 <style>
+/* 分享弹窗在窄屏下收窄：弹窗被 teleport 到 body，scoped 选择器覆盖不到，只能写在全局块里 */
+@media (max-width: 700px) {
+  .share-dialog {
+    --el-dialog-width: 92vw !important;
+    width: 92vw !important;
+  }
+}
+
 /* 代码块容器 */
 .article-content .md-editor-code {
   max-width: 100% !important;

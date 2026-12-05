@@ -4,8 +4,8 @@ import cc.feitwnd.annotation.RateLimit;
 import cc.feitwnd.dto.ArticleCommentDTO;
 import cc.feitwnd.dto.ArticleCommentEditDTO;
 import cc.feitwnd.result.Result;
-import cc.feitwnd.service.ArticleCommentService;
-import cc.feitwnd.service.VisitorTokenService;
+import cc.feitwnd.service.article.ArticleCommentService;
+import cc.feitwnd.service.visitor.VisitorTokenService;
 import cc.feitwnd.vo.ArticleCommentVO;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -29,11 +29,13 @@ public class ArticleCommentController {
     private VisitorTokenService visitorTokenService;
 
     /**
-     * 根据文章ID获取评论列表（树形结构，含当前访客的未审核评论）
+     * 根据文章ID获取评论列表（树形结构，含当前访客自己的未审核评论）
+     * 访客身份由服务端从第一方 Cookie 解析，不接受前端传入的 visitorId，避免越权读取他人未审核内容
      */
     @GetMapping("/article/{articleId}")
     public Result<List<ArticleCommentVO>> getCommentTree(@PathVariable Long articleId,
-                                                         @RequestParam(required = false) Long visitorId) {
+                                                         HttpServletRequest request) {
+        Long visitorId = visitorTokenService.resolveVisitorIdOrNull(request);
         log.info("博客端获取文章评论树: articleId={}, visitorId={}", articleId, visitorId);
         List<ArticleCommentVO> commentTree = articleCommentService.getCommentTree(articleId, visitorId);
         return Result.success(commentTree);

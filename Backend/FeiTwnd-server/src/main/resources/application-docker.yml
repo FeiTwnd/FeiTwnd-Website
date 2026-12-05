@@ -16,8 +16,8 @@ spring:
     allow-circular-references: true
   servlet:
     multipart:
-      max-file-size: 30MB
-      max-request-size: 50MB
+      max-file-size: 60MB
+      max-request-size: 100MB
   #数据库连接信息（Spring Boot 只识别 url/username/password，host/port/database 需拼进 url）
   datasource:
     type: com.alibaba.druid.pool.DruidDataSource
@@ -65,11 +65,16 @@ feitwnd:
     access-key-id: ${ALIOSS_ACCESS_KEY_ID}
     access-key-secret: ${ALIOSS_ACCESS_KEY_SECRET}
     bucket-name: ${ALIOSS_BUCKET_NAME}
+    cdn-domain: ${ALIOSS_CDN_DOMAIN:}
   email:
     personal: ${EMAIL_PERSONAL}
     from: ${EMAIL_FROM}
   visitor:
     verify-code: ${VISITOR_VERIFY_CODE}
+    cookie-domain: ${VISITOR_COOKIE_DOMAIN:}
+  cors:
+    # 跨域白名单，逗号分隔；留空表示关闭跨域（同源反代部署无需配置）
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
   image:
     compress:
       enabled: ${IMAGE_COMPRESS_ENABLED:true}
@@ -90,7 +95,7 @@ feitwnd:
     api-key: ${AI_API_KEY:}
     model-name: ${AI_MODEL_NAME:deepseek-chat}
     temperature: ${AI_TEMPERATURE:0.3}
-    timeout-seconds: ${AI_TIMEOUT_SECONDS:60}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:180}
 
 # MyBatis 配置
 mybatis:

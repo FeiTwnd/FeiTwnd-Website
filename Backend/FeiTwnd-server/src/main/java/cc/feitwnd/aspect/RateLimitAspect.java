@@ -2,6 +2,7 @@ package cc.feitwnd.aspect;
 
 import cc.feitwnd.annotation.RateLimit;
 import cc.feitwnd.config.RateLimitConfiguration;
+import cc.feitwnd.context.BaseContext;
 import cc.feitwnd.exception.BlockedException;
 import cc.feitwnd.utils.IpUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,7 +41,7 @@ public class RateLimitAspect {
         boolean allowed = rateLimitConfig.tryConsume(
                 key,
                 rateLimit.burstCapacity(),
-                (long) rateLimit.tokens(),
+                Math.max(1, rateLimit.tokens()),
                 duration
         );
 
@@ -74,9 +75,22 @@ public class RateLimitAspect {
                 key.append("endpoint:").append(endpointKey);
                 break;
 
+            case USER:
+                // 已登录场景按用户维度限流；未取到用户时退回 IP，避免所有未登录请求挤进同一个桶
+                Long userId = BaseContext.getCurrentId();
+                if (userId != null) {
+                    key.append("user:").append(endpointKey).append(":").append(userId);
+                } else {
+                    key.append("ip:").append(endpointKey).append(":").append(getClientIp());
+                }
+                break;
+
             case GLOBAL:
                 key.append("global");
                 break;
+
+            default:
+                throw new IllegalArgumentException("不支持的限流类型: " + rateLimit.type());
         }
 
         return key.toString();

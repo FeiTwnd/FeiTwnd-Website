@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # MySQL数据库
   mysql:
@@ -16,7 +14,8 @@ services:
       - mysql_data:/var/lib/mysql
       - ./docker/mysql/init:/docker-entrypoint-initdb.d  # 初始化SQL脚本
     ports:
-      - "3306:3306"
+      # 仅绑定宿主机回环地址，避免数据库直接暴露到公网
+      - "127.0.0.1:3306:3306"
     networks:
       - feitwnd-network
     healthcheck:
@@ -34,15 +33,34 @@ services:
     image: redis:7-alpine
     container_name: feitwnd-redis
     restart: always
+    environment:
+      # 从宿主机 .env 注入；容器内的 command 与 healthcheck 都依赖该变量（空值=不启用密码）
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     ports:
-      - "6379:6379"
+      # 仅绑定宿主机回环地址，避免缓存直接暴露到公网
+      - "127.0.0.1:6379:6379"
     networks:
       - feitwnd-network
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes
+    # 设置了 REDIS_PASSWORD 时启用认证，与后端读取的 REDIS_PASSWORD 对齐。
+    # 注意：不能写成 `--requirepass ${REDIS_PASSWORD:-}`，因为密码为空时会生成没有参数的
+    # --requirepass，Redis 会以 "wrong number of arguments" 启动失败；故用 shell 条件判断，
+    # 空值时完全不传该参数（即不启用密码）。
+    command:
+      - sh
+      - -c
+      - |
+        if [ -n "$$REDIS_PASSWORD" ]; then
+          exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+        fi
+        exec redis-server --appendonly yes
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      # 启用密码后必须带认证探测：不带密码只会输出 NOAUTH，拿不到 PONG。
+      # 用 grep 校验 PONG，避免 redis-cli 在认证失败时仍返回 0 造成假健康。
+      test:
+        - CMD-SHELL
+        - redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG
       interval: 10s
       timeout: 5s
       retries: 5
@@ -71,14 +89,16 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       REDIS_DATABASE: 0
-      # JWT配置
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-your-jwt-secret-key-change-in-production}
+      # JWT配置（必须显式配置随机密钥，不能沿用示例值）
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY 必须配置为至少32位随机字符串}
       JWT_TTL: ${JWT_TTL:-86400000}
       # 阿里云OSS配置
       ALIOSS_ENDPOINT: ${ALIOSS_ENDPOINT}
       ALIOSS_ACCESS_KEY_ID: ${ALIOSS_ACCESS_KEY_ID}
       ALIOSS_ACCESS_KEY_SECRET: ${ALIOSS_ACCESS_KEY_SECRET}
       ALIOSS_BUCKET_NAME: ${ALIOSS_BUCKET_NAME}
+      # 可选：CDN 加速域名（配合私有 Bucket + CDN 私有回源防盗刷），不填则使用 OSS 直链
+      ALIOSS_CDN_DOMAIN: ${ALIOSS_CDN_DOMAIN:-}
       # 邮件配置
       MAIL_HOST: ${MAIL_HOST}
       MAIL_PORT: ${MAIL_PORT}
@@ -88,6 +108,10 @@ services:
       EMAIL_FROM: ${EMAIL_FROM}
       # 访客验证码
       VISITOR_VERIFY_CODE: ${VISITOR_VERIFY_CODE}
+      # 访客身份Cookie作用域（多个子站共享访客身份时填 .yourdomain.com，留空仅当前域名）
+      VISITOR_COOKIE_DOMAIN: ${VISITOR_COOKIE_DOMAIN:-}
+      # 跨域白名单（逗号分隔；留空=关闭跨域，同源反代部署无需配置）
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       # 网站配置
       WEBSITE_TITLE: ${WEBSITE_TITLE}
       WEBSITE_HOME: ${WEBSITE_HOME}
@@ -100,7 +124,8 @@ services:
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL_NAME: ${AI_MODEL_NAME:-deepseek-chat}
     ports:
-      - "5922:5922"
+      # 仅绑定宿主机回环地址，后端应统一经 Nginx 访问
+      - "127.0.0.1:5922:5922"
     networks:
       - feitwnd-network
     depends_on:

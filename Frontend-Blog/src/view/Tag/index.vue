@@ -42,7 +42,7 @@ const resolveName = () => {
   const name = blogStore.getTagNameBySlug(route.params.slug)
   tagName.value = name
   articleTitle.value = name || '标签'
-  articleMeta.value = `共 ${total.value} 篇文章`
+  articleMeta.value = [`共 ${total.value} 篇文章`]
 }
 
 const handlePage = (p) => {
