@@ -51,7 +51,7 @@ const handleRssSubscribe = async () => {
   }
   rssSubmitting.value = true
   try {
-    await addSubscription(
+    const res = await addSubscription(
       {
         visitorId: visitorStore.visitorId,
         nickname: rssForm.value.nickname.trim() || '',
@@ -60,8 +60,18 @@ const handleRssSubscribe = async () => {
       visitorStore.visitorToken,
       visitorStore.fingerprint
     )
-    ElMessage.success(rssEditMode.value ? '订阅信息已更新' : '订阅成功')
-    isSubscribed.value = true
+    // 双重确认：UPDATED 表示本人已订阅的邮箱仅改了昵称，直接生效；其余需到邮箱点击确认链接
+    if (res.data?.data === 'UPDATED') {
+      ElMessage.success('订阅信息已更新')
+      isSubscribed.value = true
+    } else {
+      ElMessage.success({
+        message: '确认邮件已发送，请在 24 小时内点击邮件中的链接完成订阅',
+        duration: 5000
+      })
+      // 编辑模式下改了邮箱时，表单回到服务端当前状态（新邮箱确认前旧订阅仍有效）
+      checkRssStatus()
+    }
     rssEditMode.value = false
     showRssModal.value = false
   } catch {

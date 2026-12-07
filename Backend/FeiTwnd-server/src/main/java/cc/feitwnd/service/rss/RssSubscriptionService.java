@@ -10,10 +10,17 @@ import java.util.List;
 
 public interface RssSubscriptionService {
     /**
-     * 添加RSS订阅
-     * @param rssSubscriptionDTO
+     * 提交RSS订阅（双重确认第一步，发送确认邮件）
+     * @param rssSubscriptionDTO 订阅参数
+     * @return UPDATED：昵称已直接更新；PENDING：等待邮件确认
      */
-    void addSubscription(RssSubscriptionDTO rssSubscriptionDTO);
+    String addSubscription(RssSubscriptionDTO rssSubscriptionDTO);
+
+    /**
+     * 确认RSS订阅（双重确认第二步）
+     * @param token 确认邮件中的一次性令牌
+     */
+    void confirmSubscription(String token);
 
     /**
      * 分页查询RSS订阅列表

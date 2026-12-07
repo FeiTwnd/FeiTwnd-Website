@@ -65,4 +65,16 @@ public class AsyncEmailServiceImpl implements AsyncEmailService {
             log.error("异步发送验证码邮件失败: to={}, ex={}", MaskUtil.email(toEmail), e.getMessage());
         }
     }
+
+    /**
+     * 异步发送 RSS 订阅确认邮件
+     */
+    @Async("taskExecutor")
+    public void sendRssConfirmEmailAsync(String toEmail, String nickname, String confirmUrl) {
+        try {
+            emailService.sendRssConfirmEmail(toEmail, nickname, confirmUrl);
+        } catch (Exception e) {
+            log.error("异步发送RSS订阅确认邮件失败: to={}, ex={}", MaskUtil.email(toEmail), e.getMessage());
+        }
+    }
 }

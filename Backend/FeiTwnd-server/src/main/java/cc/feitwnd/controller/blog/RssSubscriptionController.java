@@ -12,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 /**
  * 博客端RSS订阅接口
  */
@@ -33,14 +35,26 @@ public class RssSubscriptionController {
     @PostMapping
     @RateLimit(type = RateLimit.Type.IP, tokens = 5, burstCapacity = 8,
             timeWindow = 60, message = "操作过于频繁，请稍后再试")
-    public Result addSubscription(@Valid @RequestBody RssSubscriptionDTO rssSubscriptionDTO,
+    public Result<String> addSubscription(@Valid @RequestBody RssSubscriptionDTO rssSubscriptionDTO,
                                   HttpServletRequest request) {
         // 验证访客身份，覆盖DTO中的visitorId，防止伪造
         Long visitorId = visitorTokenService.resolveVisitorId(request);
         rssSubscriptionDTO.setVisitorId(visitorId);
         // 禁止打印 DTO：其中含订阅邮箱
         log.info("添加RSS订阅, visitorId={}", rssSubscriptionDTO.getVisitorId());
-        rssSubscriptionService.addSubscription(rssSubscriptionDTO);
+        return Result.success(rssSubscriptionService.addSubscription(rssSubscriptionDTO));
+    }
+
+    /**
+     * 确认RSS订阅：凭确认邮件中的一次性令牌生效，不依赖访客身份（可能在另一台设备上打开邮件）
+     * @param body 包含 token 的请求体
+     * @return 操作结果
+     */
+    @PostMapping("/confirm")
+    @RateLimit(type = RateLimit.Type.IP, tokens = 10, burstCapacity = 10,
+            timeWindow = 60, message = "操作过于频繁，请稍后再试")
+    public Result confirmSubscription(@RequestBody Map<String, String> body) {
+        rssSubscriptionService.confirmSubscription(body.get("token"));
         return Result.success();
     }
 

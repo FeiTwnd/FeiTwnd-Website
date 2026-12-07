@@ -12,46 +12,150 @@ import cc.feitwnd.service.rss.RssSubscriptionService;
 import cc.feitwnd.vo.RssSubscriptionStatusVO;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
+import cc.feitwnd.properties.WebsiteProperties;
+import cc.feitwnd.service.email.AsyncEmailService;
+import cc.feitwnd.utils.MaskUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.Objects;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Slf4j
 @Service
 public class RssSubscriptionServiceImpl implements RssSubscriptionService {
 
+    public static final String RESULT_PENDING = "PENDING";
+    public static final String RESULT_UPDATED = "UPDATED";
+
+    /** 待确认订阅，key 为 prefix + 令牌 */
+    private static final String KEY_PENDING = "rss:pending:";
+    /** 同一邮箱确认邮件的发送冷却 */
+    private static final String KEY_CONFIRM_COOLDOWN = "rss:confirm_cooldown:";
+    private static final int PENDING_TTL_HOURS = 24;
+    private static final int CONFIRM_COOLDOWN_MINUTES = 10;
+    private static final Pattern TOKEN_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{43}$");
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     @Autowired
     private RssSubscriptionMapper rssSubscriptionMapper;
+    @Autowired
+    @Qualifier("redisTemplate")
+    private RedisTemplate redisTemplate;
+    @Autowired
+    private AsyncEmailService asyncEmailService;
+    @Autowired
+    private WebsiteProperties websiteProperties;
 
     /**
-     * 添加RSS订阅
-     * @param rssSubscriptionDTO
+     * 提交RSS订阅（双重确认第一步）
+     * <p>
+     * 不直接生效：邮箱只有在收件人点击确认链接后才会进入订阅名单，
+     * 防止任何人把第三方邮箱灌进名单、在每次发文时消耗站长的 SMTP 额度。
+     * 为避免借此探测某邮箱是否已订阅，除"本人修改昵称"外一律返回待确认。
+     * @param rssSubscriptionDTO 订阅参数（visitorId 已由服务端身份覆盖）
+     * @return UPDATED：本人已订阅该邮箱，昵称已直接更新；PENDING：已发送确认邮件或静默忽略
      */
-    public void addSubscription(RssSubscriptionDTO rssSubscriptionDTO) {
-        // 检查邮箱是否已存在
-        RssSubscriptions existingSubscription = rssSubscriptionMapper.getByEmail(rssSubscriptionDTO.getEmail());
-        if (existingSubscription != null) {
-            // 如果已存在且激活，抛出异常
-            if (existingSubscription.getIsActive() == 1) {
-                throw new RssSubscriptionException(MessageConstant.RssAlreadyExists);
-            }
-            // 如果已存在但未激活，重新激活
-            existingSubscription.setIsActive(1);
-            existingSubscription.setNickname(rssSubscriptionDTO.getNickname());
-            existingSubscription.setUnSubscribeTime(null);
-            rssSubscriptionMapper.update(existingSubscription);
+    public String addSubscription(RssSubscriptionDTO rssSubscriptionDTO) {
+        String email = rssSubscriptionDTO.getEmail().trim();
+        RssSubscriptions existing = rssSubscriptionMapper.getByEmail(email);
+
+        // 同一访客、同一邮箱且已激活：只是修改昵称，邮箱归属已验证过，直接更新
+        if (existing != null && existing.getIsActive() == 1
+                && Objects.equals(existing.getVisitorId(), rssSubscriptionDTO.getVisitorId())) {
+            existing.setNickname(rssSubscriptionDTO.getNickname());
+            rssSubscriptionMapper.update(existing);
+            return RESULT_UPDATED;
+        }
+        // 已被其他访客订阅：静默忽略，与正常提交的响应一致
+        if (existing != null && existing.getIsActive() == 1) {
+            log.info("RSS订阅：邮箱已被其他访客订阅，静默忽略, visitorId={}", rssSubscriptionDTO.getVisitorId());
+            return RESULT_PENDING;
+        }
+        // 同一邮箱冷却期内不重复发信，防止借确认邮件对第三方邮箱轰炸
+        String cooldownKey = KEY_CONFIRM_COOLDOWN + email.toLowerCase();
+        Boolean firstSend = redisTemplate.opsForValue()
+                .setIfAbsent(cooldownKey, "1", CONFIRM_COOLDOWN_MINUTES, TimeUnit.MINUTES);
+        if (!Boolean.TRUE.equals(firstSend)) {
+            log.info("RSS订阅：确认邮件冷却中，静默忽略, visitorId={}", rssSubscriptionDTO.getVisitorId());
+            return RESULT_PENDING;
+        }
+
+        String token = generateToken();
+        RssSubscriptionDTO pending = RssSubscriptionDTO.builder()
+                .visitorId(rssSubscriptionDTO.getVisitorId())
+                .nickname(rssSubscriptionDTO.getNickname())
+                .email(email)
+                .build();
+        redisTemplate.opsForValue().set(KEY_PENDING + token, pending, PENDING_TTL_HOURS, TimeUnit.HOURS);
+
+        String confirmUrl = websiteProperties.getBlog() + "/rss/confirm?token=" + token;
+        asyncEmailService.sendRssConfirmEmailAsync(email, rssSubscriptionDTO.getNickname(), confirmUrl);
+        return RESULT_PENDING;
+    }
+
+    /**
+     * 确认RSS订阅（双重确认第二步）
+     * <p>
+     * 令牌一次性使用；确认时若该访客已有其他邮箱的订阅（即更换邮箱），旧订阅同时失效
+     * @param token 确认邮件中的令牌
+     */
+    @Transactional
+    public void confirmSubscription(String token) {
+        if (token == null || !TOKEN_PATTERN.matcher(token).matches()) {
+            throw new RssSubscriptionException(MessageConstant.RSS_CONFIRM_INVALID);
+        }
+        Object value = redisTemplate.opsForValue().getAndDelete(KEY_PENDING + token);
+        if (!(value instanceof RssSubscriptionDTO pending)) {
+            throw new RssSubscriptionException(MessageConstant.RSS_CONFIRM_INVALID);
+        }
+
+        // 更换邮箱：先停用该访客原有的其他订阅
+        RssSubscriptions previous = rssSubscriptionMapper.getActiveByVisitorId(pending.getVisitorId());
+        if (previous != null && !previous.getEmail().equalsIgnoreCase(pending.getEmail())) {
+            previous.setIsActive(0);
+            previous.setUnSubscribeTime(LocalDateTime.now());
+            rssSubscriptionMapper.update(previous);
+        }
+
+        RssSubscriptions existing = rssSubscriptionMapper.getByEmail(pending.getEmail());
+        if (existing != null) {
+            // 邮箱归属以本次确认为准：重新激活并归到确认时提交的访客名下
+            existing.setVisitorId(pending.getVisitorId());
+            existing.setNickname(pending.getNickname());
+            existing.setIsActive(1);
+            existing.setSubscribeTime(LocalDateTime.now());
+            existing.setUnSubscribeTime(null);
+            rssSubscriptionMapper.update(existing);
         } else {
-            // 新增订阅
-            RssSubscriptions rssSubscriptions = RssSubscriptions.builder()
-                    .visitorId(rssSubscriptionDTO.getVisitorId())
-                    .nickname(rssSubscriptionDTO.getNickname())
-                    .email(rssSubscriptionDTO.getEmail())
+            rssSubscriptionMapper.insert(RssSubscriptions.builder()
+                    .visitorId(pending.getVisitorId())
+                    .nickname(pending.getNickname())
+                    .email(pending.getEmail())
                     .isActive(1)
                     .subscribeTime(LocalDateTime.now())
-                    .build();
-            rssSubscriptionMapper.insert(rssSubscriptions);
+                    .build());
         }
+        log.info("RSS订阅已确认: visitorId={}, email={}", pending.getVisitorId(), MaskUtil.email(pending.getEmail()));
+    }
+
+    /**
+     * 生成确认令牌：32 字节安全随机数，URL 安全的 Base64 编码
+     */
+    private String generateToken() {
+        byte[] bytes = new byte[32];
+        SECURE_RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     /**

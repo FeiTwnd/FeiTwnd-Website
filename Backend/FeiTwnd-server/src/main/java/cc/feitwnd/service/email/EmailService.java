@@ -43,4 +43,12 @@ public interface EmailService {
      */
     void sendNewArticleNotification(String toEmail, String nickname, String articleTitle,
                                     String articleSummary, String articleUrl);
+
+    /**
+     * 发送 RSS 订阅确认邮件（双重确认）
+     * @param toEmail 待确认的订阅邮箱
+     * @param nickname 订阅昵称
+     * @param confirmUrl 确认链接
+     */
+    void sendRssConfirmEmail(String toEmail, String nickname, String confirmUrl);
 }

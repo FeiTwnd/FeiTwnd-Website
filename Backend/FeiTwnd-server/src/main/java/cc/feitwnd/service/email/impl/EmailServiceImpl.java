@@ -347,4 +347,66 @@ public class EmailServiceImpl implements EmailService {
                 "</html>";
     }
 
+    /**
+     * 发送 RSS 订阅确认邮件（双重确认）
+     */
+    public void sendRssConfirmEmail(String toEmail, String nickname, String confirmUrl) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(emailProperties.getFrom(), emailProperties.getPersonal());
+            helper.setTo(toEmail);
+            helper.setSubject(websiteProperties.getTitle() + " - 请确认您的 RSS 订阅");
+            helper.setText(buildRssConfirmEmailContent(nickname, confirmUrl), true);
+            mailSender.send(message);
+            log.info("发送RSS订阅确认邮件成功: to={}", MaskUtil.email(toEmail));
+        } catch (Exception e) {
+            log.error("发送RSS订阅确认邮件失败 to={}, ex={}", MaskUtil.email(toEmail), e.getMessage());
+        }
+    }
+
+    /**
+     * 构建 RSS 订阅确认邮件内容
+     * <p>
+     * 昵称来自访客输入，写入 HTML 前转义，防止在收件方邮件客户端里注入标签
+     */
+    private String buildRssConfirmEmailContent(String nickname, String confirmUrl) {
+        String year = String.valueOf(LocalDate.now().getYear());
+        String safeName = HtmlUtils.htmlEscape(nickname == null || nickname.isBlank() ? "读者" : nickname);
+        String safeUrl = HtmlUtils.htmlEscape(confirmUrl);
+        return "<!DOCTYPE html>" +
+                "<html lang='zh-CN'>" +
+                "<head>" +
+                "    <meta charset='UTF-8'>" +
+                "    <meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
+                "    <title>" + websiteProperties.getTitle() + "订阅确认</title>" +
+                "    <style>" +
+                "        body { margin: 0; padding: 0; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; background-color: #f5f5f5; }" +
+                "        .email-container { max-width: 600px; margin: 40px auto; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); overflow: hidden; }" +
+                "        .email-header { background: #333; padding: 24px 0; text-align: center; border-bottom: 1px solid #222; }" +
+                "        .email-content { padding: 36px 30px; }" +
+                "        .read-btn { display: inline-block; background: #333; color: white; padding: 12px 28px; border-radius: 6px; text-decoration: none; font-size: 15px; font-weight: 500; margin-top: 10px; }" +
+                "        .footer { background: #222; padding: 16px; text-align: center; color: #aaa; font-size: 12px; }" +
+                "    </style>" +
+                "</head>" +
+                "<body>" +
+                "    <div class='email-container'>" +
+                "        <div class='email-header'>" +
+                "            <h1 style='color: white; margin: 0; font-size: 24px; font-weight: 500;'>" + websiteProperties.getTitle() + "</h1>" +
+                "            <p style='color: #bbb; margin: 8px 0 0; font-size: 14px;'>—— RSS 订阅确认 ——</p>" +
+                "        </div>" +
+                "        <div class='email-content'>" +
+                "            <h2 style='color: #333; margin: 0 0 20px; font-size: 20px; font-weight: 500;'>" + safeName + "，您好！</h2>" +
+                "            <p style='color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 16px;'>有人使用此邮箱订阅了本站的新文章通知。确认是您本人操作后，请点击下方按钮完成订阅，链接 24 小时内有效。</p>" +
+                "            <a href='" + safeUrl + "' class='read-btn' style='color: white;'>确认订阅 →</a>" +
+                "            <p style='color: #999; font-size: 13px; line-height: 1.6; margin: 24px 0 0;'>如果不是您本人操作，请忽略本邮件，不会产生任何订阅。</p>" +
+                "        </div>" +
+                "        <div class='footer'>" +
+                "            <p style='margin: 0; line-height: 1.5;'>此为系统自动发送的邮件，请勿直接回复<br>© " + year + " " + websiteProperties.getTitle() + " - 保留所有权利</p>" +
+                "        </div>" +
+                "    </div>" +
+                "</body>" +
+                "</html>";
+    }
+
 }

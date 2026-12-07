@@ -34,4 +34,12 @@ public interface AsyncEmailService {
      * @param code 验证码
      */
     void sendVerifyCodeAsync(String toEmail, String code);
+
+    /**
+     * 异步发送 RSS 订阅确认邮件
+     * @param toEmail 待确认的订阅邮箱
+     * @param nickname 订阅昵称
+     * @param confirmUrl 确认链接
+     */
+    void sendRssConfirmEmailAsync(String toEmail, String nickname, String confirmUrl);
 }

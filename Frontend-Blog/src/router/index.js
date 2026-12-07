@@ -61,6 +61,12 @@ const router = createRouter({
       ]
     },
     {
+      path: '/rss/confirm',
+      name: 'rssConfirm',
+      component: () => import('@/view/RssConfirm/index.vue'),
+      meta: { title: '确认订阅' }
+    },
+    {
       path: '/403',
       name: 'forbidden',
       component: () => import('@/view/Forbidden/index.vue'),
