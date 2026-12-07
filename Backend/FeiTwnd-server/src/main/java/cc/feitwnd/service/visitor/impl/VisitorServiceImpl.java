@@ -32,6 +32,7 @@ import org.springframework.util.StringUtils;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
@@ -177,8 +178,9 @@ public class VisitorServiceImpl implements VisitorService {
             log.warn("【访客追踪】身份Cookie已失效（数据库中无此访客）: key={}", visitorKey);
         }
 
-        // 2. 无Cookie兜底：同一指纹在短窗口内沿用上一次身份，避免禁用Cookie的浏览器每请求建一行
-        Object mappedKey = redisTemplate.opsForValue().get(VisitorCacheConstant.FINGERPRINT_KEY_MAP + fingerprint);
+        // 2. 无Cookie兜底：同一指纹且同一IP在短窗口内沿用上一次身份，避免禁用Cookie的浏览器每请求建一行。
+        //    必须绑定IP：指纹可伪造且撞车概率高，只按指纹会把别人的身份（连同身份Cookie）交给请求方
+        Object mappedKey = redisTemplate.opsForValue().get(fingerprintMapKey(fingerprint, ip));
         if (mappedKey != null) {
             Visitors visitor = getVisitorByKey(String.valueOf(mappedKey));
             if (visitor != null) {
@@ -190,8 +192,8 @@ public class VisitorServiceImpl implements VisitorService {
             }
         }
 
-        // 3. 认领历史访客（旧数据迁移：指纹唯一时代的行 visitor_key 为空）
-        Visitors claimable = visitorMapper.findClaimableByFingerprint(fingerprint);
+        // 3. 认领历史访客（旧数据迁移：指纹唯一时代的行 visitor_key 为空），要求IP一致
+        Visitors claimable = visitorMapper.findClaimableByFingerprint(fingerprint, ip);
         if (claimable != null) {
             String newKey = generateVisitorKey();
             if (visitorMapper.claimVisitor(claimable.getId(), newKey) > 0) {
@@ -242,7 +244,7 @@ public class VisitorServiceImpl implements VisitorService {
             // 记录已被删除（数据库重建/人工清理），清掉缓存由调用方按后续策略重建
             log.warn("【访客追踪】访客记录已不存在，清除缓存: id={}, key={}",
                     visitor.getId(), visitor.getVisitorKey());
-            clearVisitorCache(visitor.getVisitorKey(), visitor.getFingerprint());
+            clearVisitorCache(visitor.getVisitorKey(), visitor.getFingerprint(), visitor.getIp());
             return null;
         }
         cacheVisitor(visitor);
@@ -296,7 +298,8 @@ public class VisitorServiceImpl implements VisitorService {
      */
     private Visitors fallbackToLatestByFingerprint(String fingerprint, String sessionId, String ip) {
         Visitors latest = visitorMapper.findLatestByFingerprint(fingerprint);
-        if (latest == null) {
+        // 同样要求IP一致，避免借插入冲突复用他人身份
+        if (latest == null || !Objects.equals(latest.getIp(), ip)) {
             return null;
         }
         log.warn("【访客追踪】访客插入冲突，退化为复用同指纹记录，请确认已执行访客身份迁移脚本: fingerprint={}", fingerprint);
@@ -314,24 +317,39 @@ public class VisitorServiceImpl implements VisitorService {
         redisTemplate.opsForValue().set(
                 VisitorCacheConstant.VISITOR_KEY + visitor.getVisitorKey(),
                 visitor, VISITOR_CACHE_HOURS, TimeUnit.HOURS);
-        // 指纹兜底映射：浏览器不带Cookie时也能在短窗口内沿用同一身份
-        redisTemplate.opsForValue().set(
-                VisitorCacheConstant.FINGERPRINT_KEY_MAP + visitor.getFingerprint(),
-                visitor.getVisitorKey(), FINGERPRINT_MAP_MINUTES, TimeUnit.MINUTES);
+        // 指纹兜底映射：浏览器不带Cookie时也能在短窗口内沿用同一身份（按指纹+IP）
+        if (StringUtils.hasText(visitor.getFingerprint()) && StringUtils.hasText(visitor.getIp())) {
+            redisTemplate.opsForValue().set(
+                    fingerprintMapKey(visitor.getFingerprint(), visitor.getIp()),
+                    visitor.getVisitorKey(), FINGERPRINT_MAP_MINUTES, TimeUnit.MINUTES);
+        }
+    }
+
+    /**
+     * 指纹兜底映射的 Redis key：指纹 + IP
+     * @param fingerprint 设备指纹
+     * @param ip 客户端IP
+     * @return Redis key
+     */
+    private String fingerprintMapKey(String fingerprint, String ip) {
+        return VisitorCacheConstant.FINGERPRINT_KEY_MAP + fingerprint + ":" + ip;
     }
 
     /**
      * 清除访客相关缓存（身份缓存、指纹兜底映射、封禁缓存）
      * @param visitorKey 访客身份key，可为空
      * @param fingerprint 设备指纹，可为空
+     * @param ip 访客最后一次访问的IP，可为空
      */
-    private void clearVisitorCache(String visitorKey, String fingerprint) {
+    private void clearVisitorCache(String visitorKey, String fingerprint, String ip) {
         if (StringUtils.hasText(visitorKey)) {
             redisTemplate.delete(VisitorCacheConstant.VISITOR_KEY + visitorKey);
             redisTemplate.delete(VisitorCacheConstant.BLOCKED_KEY + visitorKey);
         }
         if (StringUtils.hasText(fingerprint)) {
-            redisTemplate.delete(VisitorCacheConstant.FINGERPRINT_KEY_MAP + fingerprint);
+            if (StringUtils.hasText(ip)) {
+                redisTemplate.delete(fingerprintMapKey(fingerprint, ip));
+            }
             redisTemplate.delete(VisitorCacheConstant.BLOCKED_FP_KEY + fingerprint);
         }
     }
@@ -462,7 +480,7 @@ public class VisitorServiceImpl implements VisitorService {
         for (Long id : ids) {
             Visitors visitor = visitorMapper.findById(id);
             if (visitor != null) {
-                clearVisitorCache(visitor.getVisitorKey(), visitor.getFingerprint());
+                clearVisitorCache(visitor.getVisitorKey(), visitor.getFingerprint(), visitor.getIp());
             }
         }
         visitorMapper.batchUnblock(ids);

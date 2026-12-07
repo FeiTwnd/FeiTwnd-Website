@@ -28,12 +28,16 @@ public interface VisitorMapper {
 
     /**
      * 查找可认领的历史访客：指纹唯一时代的旧数据没有身份key，首次访问时绑定
+     * <p>
+     * 指纹全部由客户端上报、取值空间小，可被伪造；要求 IP 与该行最后一次访问的 IP 一致，
+     * 防止他人伪造常见指纹冒领旧访客身份
      * @param fingerprint 访客指纹
+     * @param ip 当前请求的客户端IP
      * @return 最近一次访问的可认领记录，无则返回 null
      */
-    @Select("select * from visitors where fingerprint = #{fingerprint} and visitor_key is null "
-            + "order by last_visit_time desc limit 1")
-    Visitors findClaimableByFingerprint(String fingerprint);
+    @Select("select * from visitors where fingerprint = #{fingerprint} and ip = #{ip} "
+            + "and visitor_key is null order by last_visit_time desc limit 1")
+    Visitors findClaimableByFingerprint(@Param("fingerprint") String fingerprint, @Param("ip") String ip);
 
     /**
      * 按指纹查询最近一次访问的访客（无身份Cookie时的兜底封禁判断用）
