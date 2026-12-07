@@ -14,9 +14,4 @@ public interface CaptchaService {
      * 校验验证码，校验后立即删除（一次性使用）
      */
     boolean verify(String captchaId, int answer);
-
-    /**
-     * 每 5 分钟清理超过 5 分钟的验证码
-     */
-    void cleanExpired();
 }

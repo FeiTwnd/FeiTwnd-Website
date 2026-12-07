@@ -1,5 +1,6 @@
 package cc.feitwnd.controller.blog;
 
+import cc.feitwnd.annotation.RateLimit;
 import cc.feitwnd.result.Result;
 import cc.feitwnd.service.auth.CaptchaService;
 import cc.feitwnd.vo.CaptchaVO;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Random;
+import java.util.UUID;
 
 /**
  * 博客端公共接口
@@ -26,6 +28,8 @@ public class CommonController {
      * 生成算术验证码（答案存储服务端，不返回给客户端）
      */
     @GetMapping("/captcha/generate")
+    @RateLimit(type = RateLimit.Type.IP, tokens = 20, burstCapacity = 30,
+            timeWindow = 60, message = "操作过于频繁，请稍后再试")
     public Result<CaptchaVO> generateCaptcha() {
         int num1 = random.nextInt(9) + 1;
         int num2 = random.nextInt(9) + 1;
@@ -47,7 +51,8 @@ public class CommonController {
         }
 
         String question = num1 + " " + operator + " " + num2 + " = ?";
-        String captchaId = "captcha_" + System.currentTimeMillis() + "_" + random.nextInt(1000);
+        // 随机不可预测的ID：旧格式"时间戳+三位随机数"可被猜中且并发时可能撞号
+        String captchaId = UUID.randomUUID().toString().replace("-", "");
 
         // 答案存储服务端
         captchaService.put(captchaId, result);
