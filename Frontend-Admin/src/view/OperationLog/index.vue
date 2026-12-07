@@ -21,7 +21,8 @@ const selected = ref([])
 const operationTypeOptions = [
   { label: '新增', value: 'INSERT' },
   { label: '更新', value: 'UPDATE' },
-  { label: '删除', value: 'DELETE' }
+  { label: '删除', value: 'DELETE' },
+  { label: '登录', value: 'LOGIN' }
 ]
 
 const load = () => {
@@ -92,7 +93,7 @@ const fmtDate = (d) => (d ? dayjs(d).format('YYYY-MM-DD HH:mm:ss') : '-')
 const resultLabel = (r) => (r === 1 ? '成功' : '失败')
 
 const typeLabel = (t) => {
-  const m = { INSERT: '新增', UPDATE: '更新', DELETE: '删除' }
+  const m = { INSERT: '新增', UPDATE: '更新', DELETE: '删除', LOGIN: '登录' }
   return m[t] ?? t
 }
 

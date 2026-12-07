@@ -11,6 +11,7 @@ import cc.feitwnd.properties.VisitorProperties;
 import cc.feitwnd.service.system.AdminService;
 import cc.feitwnd.service.auth.EncryptPasswordService;
 import cc.feitwnd.service.auth.LoginAttemptService;
+import cc.feitwnd.service.async.SaveLogAsyncService;
 import cc.feitwnd.service.auth.TokenService;
 import cc.feitwnd.service.auth.VerifyCodeService;
 import cc.feitwnd.service.email.AsyncEmailService;
@@ -38,6 +39,8 @@ public class AdminServiceImpl implements AdminService {
     private AsyncEmailService asyncEmailService;
     @Autowired
     private LoginAttemptService loginAttemptService;
+    @Autowired
+    private SaveLogAsyncService saveLogAsyncService;
 
     /** 账号不存在时用于等耗时哈希的固定盐，不参与任何真实校验 */
     private static final String DUMMY_SALT = "feitwnd-login-dummy-salt";
@@ -98,12 +101,12 @@ public class AdminServiceImpl implements AdminService {
         if(admin == null){
             // 账号不存在时也做一次同等开销的哈希，避免按响应耗时枚举账号
             encryptPasswordService.hashPassword(password == null ? "" : password, DUMMY_SALT);
-            throw loginFailed(username, ip);
+            throw loginFailed(username, ip, "账号不存在");
         }
 
         // 校验口令（兼容历史单轮 SHA-256 哈希）
         if(!encryptPasswordService.verifyPassword(password, admin.getPassword(), admin.getSalt())){
-            throw loginFailed(username, ip);
+            throw loginFailed(username, ip, "密码错误");
         }
 
         // 校验验证码：管理员校验邮箱验证码，游客校验固定验证码
@@ -115,7 +118,7 @@ public class AdminServiceImpl implements AdminService {
                     && adminLoginDTO.getCode().equals(visitorProperties.getVerifyCode());
         }
         if(!codeValid){
-            throw loginFailed(username, ip);
+            throw loginFailed(username, ip, "验证码错误");
         }
 
         // 历史弱哈希在登录完全成功后透明升级为 PBKDF2，用户无感知
@@ -125,6 +128,7 @@ public class AdminServiceImpl implements AdminService {
         }
 
         loginAttemptService.clearFailures(username, ip);
+        saveLogAsyncService.saveLoginLogAsync(admin.getId(), username, ip, true, null);
 
         // 生成并存储token
         String token = tokenService.createAndStoreToken(admin.getId(), admin.getRole());
@@ -136,14 +140,18 @@ public class AdminServiceImpl implements AdminService {
     }
 
     /**
-     * 记录一次登录失败并构造统一的失败异常
+     * 记录一次登录失败（计数 + 审计）并构造统一的失败异常
+     * <p>
+     * 真实失败原因只进服务端日志与审计表，对外始终返回同一文案
      * @param username 账号
      * @param ip 客户端IP
+     * @param reason 真实失败原因
      * @return 登录失败异常
      */
-    private LoginFailedException loginFailed(String username, String ip) {
+    private LoginFailedException loginFailed(String username, String ip, String reason) {
         loginAttemptService.recordFailure(username, ip);
-        log.warn("管理员登录失败: username={}, ip={}", username, ip);
+        saveLogAsyncService.saveLoginLogAsync(null, username, ip, false, reason);
+        log.warn("管理员登录失败: username={}, ip={}, reason={}", username, ip, reason);
         return new LoginFailedException(MessageConstant.LOGIN_FAILED);
     }
 

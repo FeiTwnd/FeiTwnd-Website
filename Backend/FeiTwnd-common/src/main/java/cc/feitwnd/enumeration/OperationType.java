@@ -20,4 +20,9 @@ public enum OperationType {
      */
     DELETE,
 
+    /**
+     * 管理员登录（成功与失败都记录）
+     */
+    LOGIN,
+
 }

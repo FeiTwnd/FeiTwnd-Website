@@ -4,6 +4,7 @@ import cc.feitwnd.annotation.OperationLog;
 import cc.feitwnd.constant.StatusConstant;
 import cc.feitwnd.context.BaseContext;
 import cc.feitwnd.entity.OperationLogs;
+import cc.feitwnd.enumeration.OperationType;
 import cc.feitwnd.service.async.SaveLogAsyncService;
 import cc.feitwnd.service.system.OperationLogService;
 import com.alibaba.fastjson.JSON;
@@ -94,6 +95,33 @@ public class SaveLogAsyncServiceImpl implements SaveLogAsyncService {
             operationLogService.save(operationLogs);
         } catch (Exception e) {
             log.error("保存操作日志失败", e);
+        }
+    }
+
+    /**
+     * 异步记录管理员登录审计日志
+     * <p>
+     * 只记录账号、IP 与结果，不记录口令和验证码；账号截断到 50 字符，防止超长输入撑大日志
+     */
+    @Async("taskExecutor")
+    public void saveLoginLogAsync(Long adminId, String username, String ip, boolean success, String reason) {
+        try {
+            Map<String, Object> data = new HashMap<>();
+            String safeUsername = username == null ? "" : username;
+            data.put("username", safeUsername.length() > 50 ? safeUsername.substring(0, 50) : safeUsername);
+            data.put("ip", ip);
+
+            OperationLogs operationLogs = new OperationLogs();
+            operationLogs.setAdminId(adminId);
+            operationLogs.setOperationType(OperationType.LOGIN.toString());
+            operationLogs.setOperationTarget("管理员登录");
+            operationLogs.setOperateData(JSON.toJSONString(data));
+            operationLogs.setResult(success ? StatusConstant.ENABLE : StatusConstant.DISABLE);
+            operationLogs.setErrorMessage(reason);
+            operationLogs.setOperationTime(LocalDateTime.now());
+            operationLogService.save(operationLogs);
+        } catch (Exception e) {
+            log.error("保存登录审计日志失败", e);
         }
     }
 
