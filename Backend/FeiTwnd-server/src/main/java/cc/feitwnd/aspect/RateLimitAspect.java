@@ -3,7 +3,7 @@ package cc.feitwnd.aspect;
 import cc.feitwnd.annotation.RateLimit;
 import cc.feitwnd.config.RateLimitConfiguration;
 import cc.feitwnd.context.BaseContext;
-import cc.feitwnd.exception.BlockedException;
+import cc.feitwnd.exception.RateLimitException;
 import cc.feitwnd.utils.IpUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -49,8 +49,8 @@ public class RateLimitAspect {
             return joinPoint.proceed();
         } else {
             log.warn("限流触发: key={}, type={}, message={}", key, rateLimit.type(), rateLimit.message());
-            // 403封禁异常
-            throw new BlockedException(rateLimit.message());
+            // 429：请求过快，与 403 封禁区分
+            throw new RateLimitException(rateLimit.message());
         }
     }
 
@@ -59,7 +59,8 @@ public class RateLimitAspect {
      */
     private String buildRateLimitKey(ProceedingJoinPoint joinPoint, RateLimit rateLimit) {
         MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-        String className = signature.getDeclaringType().getSimpleName();
+        // 用全限定类名：home/blog/cv 下存在同名 VisitorController，简单类名会让三端共用一个桶
+        String className = signature.getDeclaringType().getName();
         String methodName = signature.getMethod().getName();
         String endpointKey = className + "." + methodName;
 

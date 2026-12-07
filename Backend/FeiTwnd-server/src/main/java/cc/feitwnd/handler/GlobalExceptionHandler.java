@@ -4,6 +4,7 @@ import cc.feitwnd.constant.MessageConstant;
 import cc.feitwnd.exception.BaseException;
 import cc.feitwnd.exception.BlockedException;
 import cc.feitwnd.exception.GuestReadOnlyException;
+import cc.feitwnd.exception.RateLimitException;
 import cc.feitwnd.exception.TokenException;
 import cc.feitwnd.result.Result;
 import lombok.extern.slf4j.Slf4j;
@@ -81,6 +82,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Result<Void>> exceptionHandler(BlockedException ex){
         log.warn("封禁异常：{}", ex.getMessage());
         return errorResponse(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    /**
+     * 接口限流异常
+     * @param ex 限流异常
+     * @return 错误响应
+     */
+    @ExceptionHandler
+    public ResponseEntity<Result<Void>> exceptionHandler(RateLimitException ex){
+        log.warn("限流异常：{}", ex.getMessage());
+        return errorResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
     }
 
     /**
