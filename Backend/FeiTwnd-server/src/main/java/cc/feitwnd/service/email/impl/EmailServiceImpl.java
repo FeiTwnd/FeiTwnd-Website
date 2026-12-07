@@ -1,5 +1,6 @@
 package cc.feitwnd.service.email.impl;
 
+import cc.feitwnd.utils.MaskUtil;
 import cc.feitwnd.constant.MessageConstant;
 import cc.feitwnd.exception.EmailSendErrorException;
 import cc.feitwnd.properties.EmailProperties;
@@ -44,7 +45,7 @@ public class EmailServiceImpl implements EmailService {
             helper.setText(buildSendVerifyCodeEmailContent(code), true);
             mailSender.send(message);
         } catch (Exception e) {
-            log.error("发送验证码邮件失败 to={}, ex={}", toEmail, e.getMessage());
+            log.error("发送验证码邮件失败 to={}, ex={}", MaskUtil.email(toEmail), e.getMessage());
             throw new EmailSendErrorException(MessageConstant.EMAIL_SEND_ERROR);
         }
     }
@@ -159,9 +160,9 @@ public class EmailServiceImpl implements EmailService {
             helper.setText(buildReplyNotificationEmailContent(parentNickname, parentContent,
                     replyNickname, replyContent, typeText), true);
             mailSender.send(message);
-            log.info("发送回复通知邮件成功: to={}, type={}", toEmail, type);
+            log.info("发送回复通知邮件成功: to={}, type={}", MaskUtil.email(toEmail), type);
         } catch (Exception e) {
-            log.error("发送回复通知邮件失败 to={}, type={}, ex={}", toEmail, type, e.getMessage());
+            log.error("发送回复通知邮件失败 to={}, type={}, ex={}", MaskUtil.email(toEmail), type, e.getMessage());
         }
     }
 
@@ -182,9 +183,9 @@ public class EmailServiceImpl implements EmailService {
             helper.setSubject(websiteProperties.getTitle() + " - 有新的" + typeText + "待处理");
             helper.setText(buildAdminContentNotificationEmailContent(typeText, nickname, content, articleTitle), true);
             mailSender.send(message);
-            log.info("发送站长内容通知邮件成功: to={}, type={}", toEmail, type);
+            log.info("发送站长内容通知邮件成功: to={}, type={}", MaskUtil.email(toEmail), type);
         } catch (Exception e) {
-            log.error("发送站长内容通知邮件失败: to={}, type={}, ex={}", toEmail, type, e.getMessage());
+            log.error("发送站长内容通知邮件失败: to={}, type={}, ex={}", MaskUtil.email(toEmail), type, e.getMessage());
         }
     }
 
@@ -295,9 +296,9 @@ public class EmailServiceImpl implements EmailService {
             helper.setSubject(websiteProperties.getTitle() + " - 新文章发布：" + articleTitle);
             helper.setText(buildNewArticleNotificationEmailContent(nickname, articleTitle, articleSummary, articleUrl), true);
             mailSender.send(message);
-            log.info("发送新文章通知邮件成功: to={}, title={}", toEmail, articleTitle);
+            log.info("发送新文章通知邮件成功: to={}, title={}", MaskUtil.email(toEmail), articleTitle);
         } catch (Exception e) {
-            log.error("发送新文章通知邮件失败 to={}, title={}, ex={}", toEmail, articleTitle, e.getMessage());
+            log.error("发送新文章通知邮件失败 to={}, title={}, ex={}", MaskUtil.email(toEmail), articleTitle, e.getMessage());
         }
     }
 

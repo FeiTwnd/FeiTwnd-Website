@@ -7,15 +7,25 @@ import cc.feitwnd.exception.GuestReadOnlyException;
 import cc.feitwnd.exception.TokenException;
 import cc.feitwnd.result.Result;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.ServletRequestBindingException;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -185,7 +195,105 @@ public class GlobalExceptionHandler {
     @ExceptionHandler
     public ResponseEntity<Result<Void>> exceptionHandler(MaxUploadSizeExceededException ex){
         log.warn("文件上传大小超限：{}", ex.getMessage());
-        return errorResponse(HttpStatus.BAD_REQUEST, "上传文件大小超过限制（30MB）");
+        return errorResponse(HttpStatus.PAYLOAD_TOO_LARGE, "上传文件过大（单个文件不超过60MB，单次请求不超过100MB）");
+    }
+
+    /**
+     * 其余 multipart 解析失败（非 multipart 请求访问上传接口、请求体截断等）
+     * @param ex multipart 异常
+     * @return 错误响应
+     */
+    @ExceptionHandler
+    public ResponseEntity<Result<Void>> exceptionHandler(MultipartException ex){
+        log.warn("multipart 请求解析失败：{}", ex.getMessage());
+        return errorResponse(HttpStatus.BAD_REQUEST, "文件上传请求格式错误");
+    }
+
+    /**
+     * 缺少 multipart 文件部分
+     * @param ex 缺少请求部分异常
+     * @return 错误响应
+     */
+    @ExceptionHandler
+    public ResponseEntity<Result<Void>> exceptionHandler(MissingServletRequestPartException ex){
+        log.warn("缺少上传文件：{}", ex.getRequestPartName());
+        return errorResponse(HttpStatus.BAD_REQUEST, "缺少必要参数：" + ex.getRequestPartName());
+    }
+
+    /**
+     * 请求 Content-Type 不受支持（例如 JSON 接口收到 text/plain）
+     * @param ex 媒体类型不支持异常
+     * @return 错误响应
+     */
+    @ExceptionHandler
+    public ResponseEntity<Result<Void>> exceptionHandler(HttpMediaTypeNotSupportedException ex){
+        log.warn("请求类型不受支持：{}", ex.getContentType());
+        return errorResponse(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "不支持的请求类型");
+    }
+
+    /**
+     * 请求绑定异常：缺少请求头、Cookie、路径变量等
+     * <p>
+     * 缺少查询参数（MissingServletRequestParameterException）是它的子类，已由更具体的处理方法接管
+     * @param ex 请求绑定异常
+     * @return 错误响应
+     */
+    @ExceptionHandler
+    public ResponseEntity<Result<Void>> exceptionHandler(ServletRequestBindingException ex){
+        log.warn("请求绑定异常：{}", ex.getMessage());
+        return errorResponse(HttpStatus.BAD_REQUEST, "请求参数不完整");
+    }
+
+    /**
+     * 方法参数校验失败（@RequestParam/@PathVariable 上的 @Min、@NotBlank 等）
+     * @param ex 方法参数校验异常
+     * @return 错误响应
+     */
+    @ExceptionHandler
+    public ResponseEntity<Result<Void>> exceptionHandler(HandlerMethodValidationException ex){
+        String errorMsg = ex.getAllErrors().stream()
+                .map(MessageSourceResolvable::getDefaultMessage)
+                .collect(Collectors.joining("; "));
+        log.warn("方法参数校验异常：{}", errorMsg);
+        return errorResponse(HttpStatus.BAD_REQUEST, errorMsg.isEmpty() ? "参数校验失败" : errorMsg);
+    }
+
+    /**
+     * Bean Validation 约束异常（@Validated 类上的方法级校验）
+     * @param ex 约束违反异常
+     * @return 错误响应
+     */
+    @ExceptionHandler
+    public ResponseEntity<Result<Void>> exceptionHandler(ConstraintViolationException ex){
+        String errorMsg = ex.getConstraintViolations().stream()
+                .map(ConstraintViolation::getMessage)
+                .collect(Collectors.joining("; "));
+        log.warn("约束校验异常：{}", errorMsg);
+        return errorResponse(HttpStatus.BAD_REQUEST, errorMsg.isEmpty() ? "参数校验失败" : errorMsg);
+    }
+
+    /**
+     * 静态资源不存在（扫描器探测随机路径时最常见）
+     * @param ex 资源不存在异常
+     * @return 错误响应
+     */
+    @ExceptionHandler
+    public ResponseEntity<Result<Void>> exceptionHandler(NoResourceFoundException ex){
+        log.warn("资源不存在：{} {}", ex.getHttpMethod(), ex.getResourcePath());
+        return errorResponse(HttpStatus.NOT_FOUND, "请求地址不存在");
+    }
+
+    /**
+     * 客户端已断开连接，响应已无法写出
+     * <p>
+     * 返回 null 表示不再尝试写响应体；只记 DEBUG，避免断网/刷新页面被记成 ERROR
+     * @param ex 响应不可用异常
+     * @return null
+     */
+    @ExceptionHandler
+    public ResponseEntity<Result<Void>> exceptionHandler(AsyncRequestNotUsableException ex){
+        log.debug("客户端已断开连接：{}", ex.getMessage());
+        return null;
     }
 
     /**
@@ -224,6 +332,10 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler
     public ResponseEntity<Result<Void>> exceptionHandler(Exception ex){
+        if (isClientAbort(ex)) {
+            log.debug("客户端已断开连接：{}", ex.getMessage());
+            return null;
+        }
         String constraintMessage = matchConstraintMessage(ex);
         if (constraintMessage != null) {
             log.warn("数据库约束异常（兜底捕获）：{}", ex.getMessage());
@@ -247,6 +359,23 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Result.error(message));
+    }
+
+    /**
+     * 判断异常链中是否为客户端主动断开（Tomcat ClientAbortException / Broken pipe）
+     * <p>
+     * 按类名匹配，避免直接依赖 Tomcat 内部类
+     */
+    private boolean isClientAbort(Throwable ex) {
+        Throwable current = ex;
+        int depth = 0;
+        while (current != null && depth++ < 10) {
+            if ("org.apache.catalina.connector.ClientAbortException".equals(current.getClass().getName())) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     /**

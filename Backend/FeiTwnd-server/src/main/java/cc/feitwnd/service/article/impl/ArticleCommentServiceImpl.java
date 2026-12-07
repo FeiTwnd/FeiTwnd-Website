@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Objects;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -309,11 +310,10 @@ public class ArticleCommentServiceImpl implements ArticleCommentService {
      */
     public void editComment(ArticleCommentEditDTO editDTO) {
         ArticleComments comment = articleCommentMapper.getById(editDTO.getId());
-        if (comment == null) {
-            throw new ValidationException("评论不存在");
-        }
-        if (!comment.getVisitorId().equals(editDTO.getVisitorId())) {
-            throw new ValidationException("无权编辑此评论");
+        // 不存在与非本人统一提示，避免借差异探测他人内容是否存在；
+        // 管理员回复的 visitor_id 为空，用 Objects.equals 避免空指针
+        if (comment == null || !Objects.equals(comment.getVisitorId(), editDTO.getVisitorId())) {
+            throw new ValidationException("评论不存在或无权编辑");
         }
 
         ArticleComments updateComment = new ArticleComments();
@@ -336,11 +336,10 @@ public class ArticleCommentServiceImpl implements ArticleCommentService {
     @Transactional
     public void visitorDeleteComment(Long id, Long visitorId) {
         ArticleComments comment = articleCommentMapper.getById(id);
-        if (comment == null) {
-            throw new ValidationException("评论不存在");
-        }
-        if (!comment.getVisitorId().equals(visitorId)) {
-            throw new ValidationException("无权删除此评论");
+        // 不存在与非本人统一提示，避免借差异探测他人内容是否存在；
+        // 管理员回复的 visitor_id 为空，用 Objects.equals 避免空指针
+        if (comment == null || !Objects.equals(comment.getVisitorId(), visitorId)) {
+            throw new ValidationException("评论不存在或无权删除");
         }
 
         // 如果是根评论，级联删除所有子评论

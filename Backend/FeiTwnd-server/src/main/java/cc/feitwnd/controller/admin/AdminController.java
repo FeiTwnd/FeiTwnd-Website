@@ -62,7 +62,8 @@ public class AdminController {
      */
     @PostMapping("/logout")
     public Result logout(@RequestBody AdminLogoutDTO adminLogoutDTO) {
-        log.info("管理员退出登录：{}", adminLogoutDTO);
+        // 禁止打印 DTO：其中含完整 token
+        log.info("管理员退出登录, id={}", adminLogoutDTO.getId());
         adminService.logout(adminLogoutDTO);
         return Result.success();
     }

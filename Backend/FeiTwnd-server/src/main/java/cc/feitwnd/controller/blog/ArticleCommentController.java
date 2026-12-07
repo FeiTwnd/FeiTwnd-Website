@@ -52,7 +52,9 @@ public class ArticleCommentController {
         // 验证访客身份，覆盖DTO中的visitorId，防止伪造
         Long visitorId = visitorTokenService.resolveVisitorId(request);
         articleCommentDTO.setVisitorId(visitorId);
-        log.info("访客提交文章评论: {}", articleCommentDTO);
+        // 禁止打印 DTO：其中含邮箱/QQ号
+        log.info("访客提交文章评论: articleId={}, parentId={}, visitorId={}",
+                articleCommentDTO.getArticleId(), articleCommentDTO.getParentId(), visitorId);
         articleCommentService.submitComment(articleCommentDTO, request);
         return Result.success();
     }
@@ -67,7 +69,7 @@ public class ArticleCommentController {
                                       HttpServletRequest request) {
         Long visitorId = visitorTokenService.resolveVisitorId(request);
         editDTO.setVisitorId(visitorId);
-        log.info("访客编辑评论: {}", editDTO);
+        log.info("访客编辑评论: id={}, visitorId={}", editDTO.getId(), visitorId);
         articleCommentService.editComment(editDTO);
         return Result.success();
     }

@@ -69,7 +69,7 @@ public class MessageController {
                                       HttpServletRequest request) {
         Long visitorId = visitorTokenService.resolveVisitorId(request);
         editDTO.setVisitorId(visitorId);
-        log.info("访客编辑留言: {}", editDTO);
+        log.info("访客编辑留言: id={}, visitorId={}", editDTO.getId(), editDTO.getVisitorId());
         messageService.editMessage(editDTO);
         return Result.success();
     }

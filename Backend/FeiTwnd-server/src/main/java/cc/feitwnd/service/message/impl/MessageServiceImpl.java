@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Objects;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -303,11 +304,10 @@ public class MessageServiceImpl implements MessageService {
      */
     public void editMessage(MessageEditDTO editDTO) {
         Messages message = messageMapper.getById(editDTO.getId());
-        if (message == null) {
-            throw new ValidationException("留言不存在");
-        }
-        if (!message.getVisitorId().equals(editDTO.getVisitorId())) {
-            throw new ValidationException("无权编辑此留言");
+        // 不存在与非本人统一提示，避免借差异探测他人内容是否存在；
+        // 管理员回复的 visitor_id 为空，用 Objects.equals 避免空指针
+        if (message == null || !Objects.equals(message.getVisitorId(), editDTO.getVisitorId())) {
+            throw new ValidationException("留言不存在或无权编辑");
         }
 
         Messages updateMessage = new Messages();
@@ -330,11 +330,10 @@ public class MessageServiceImpl implements MessageService {
     @Transactional
     public void visitorDeleteMessage(Long id, Long visitorId) {
         Messages message = messageMapper.getById(id);
-        if (message == null) {
-            throw new ValidationException("留言不存在");
-        }
-        if (!message.getVisitorId().equals(visitorId)) {
-            throw new ValidationException("无权删除此留言");
+        // 不存在与非本人统一提示，避免借差异探测他人内容是否存在；
+        // 管理员回复的 visitor_id 为空，用 Objects.equals 避免空指针
+        if (message == null || !Objects.equals(message.getVisitorId(), visitorId)) {
+            throw new ValidationException("留言不存在或无权删除");
         }
 
         // 如果是根留言，级联删除所有子留言

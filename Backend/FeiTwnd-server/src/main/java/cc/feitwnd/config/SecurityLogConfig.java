@@ -1,5 +1,6 @@
 package cc.feitwnd.config;
 
+import cc.feitwnd.utils.IpUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
@@ -115,17 +116,14 @@ public class SecurityLogConfig {
                 return false;
             }
 
+            /**
+             * 获取客户端IP，与业务侧保持同一套取值规则
+             * <p>
+             * 不再自行优先信任 X-Forwarded-For：该头可被客户端任意伪造，
+             * 统一交给 IpUtil 按可信代理规则解析，避免扫描日志与限流记录的 IP 不一致
+             */
             private String getClientIp(HttpServletRequest request) {
-                String ip = request.getHeader("X-Forwarded-For");
-                if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
-                    // X-Forwarded-For 可能包含多个 IP，取第一个
-                    return ip.split(",")[0].trim();
-                }
-                ip = request.getHeader("X-Real-IP");
-                if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
-                    return ip;
-                }
-                return request.getRemoteAddr();
+                return IpUtil.getClientIp(request);
             }
         };
     }

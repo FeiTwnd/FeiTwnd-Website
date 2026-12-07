@@ -1,5 +1,6 @@
 package cc.feitwnd.service.email.impl;
 
+import cc.feitwnd.utils.MaskUtil;
 import cc.feitwnd.service.email.AsyncEmailService;
 import cc.feitwnd.service.email.EmailService;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +28,7 @@ public class AsyncEmailServiceImpl implements AsyncEmailService {
             emailService.sendReplyNotification(toEmail, parentNickname, parentContent,
                     replyNickname, replyContent, type);
         } catch (Exception e) {
-            log.error("异步发送回复通知邮件失败: to={}, type={}, ex={}", toEmail, type, e.getMessage());
+            log.error("异步发送回复通知邮件失败: to={}, type={}, ex={}", MaskUtil.email(toEmail), type, e.getMessage());
         }
     }
 
@@ -49,7 +50,7 @@ public class AsyncEmailServiceImpl implements AsyncEmailService {
         try {
             emailService.sendNewArticleNotification(toEmail, nickname, articleTitle, articleSummary, articleUrl);
         } catch (Exception e) {
-            log.error("异步发送新文章通知邮件失败: to={}, title={}, ex={}", toEmail, articleTitle, e.getMessage());
+            log.error("异步发送新文章通知邮件失败: to={}, title={}, ex={}", MaskUtil.email(toEmail), articleTitle, e.getMessage());
         }
     }
 }

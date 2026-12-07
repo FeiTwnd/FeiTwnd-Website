@@ -38,7 +38,8 @@ public class RssSubscriptionController {
         // 验证访客身份，覆盖DTO中的visitorId，防止伪造
         Long visitorId = visitorTokenService.resolveVisitorId(request);
         rssSubscriptionDTO.setVisitorId(visitorId);
-        log.info("添加RSS订阅,{}", rssSubscriptionDTO);
+        // 禁止打印 DTO：其中含订阅邮箱
+        log.info("添加RSS订阅, visitorId={}", rssSubscriptionDTO.getVisitorId());
         rssSubscriptionService.addSubscription(rssSubscriptionDTO);
         return Result.success();
     }
