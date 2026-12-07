@@ -52,7 +52,7 @@ const onSendCode = async () => {
   sending.value = true
   try {
     await sendCode({ username: loginForm.username })
-    ElMessage.success('验证码已发送至您的邮箱')
+    ElMessage.success('若账号有效，验证码已发送至绑定邮箱')
     startCountdown()
   } catch {
     // 错误已由拦截器统一处理

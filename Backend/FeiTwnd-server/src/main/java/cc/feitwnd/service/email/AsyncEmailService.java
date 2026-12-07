@@ -25,4 +25,13 @@ public interface AsyncEmailService {
      */
     void sendNewArticleNotificationAsync(String toEmail, String nickname, String articleTitle,
                                          String articleSummary, String articleUrl);
+
+    /**
+     * 异步发送管理端登录验证码邮件
+     * <p>
+     * 异步发送使"账号存在"与"账号不存在"两种请求的响应耗时一致，避免按耗时枚举账号
+     * @param toEmail 收件邮箱
+     * @param code 验证码
+     */
+    void sendVerifyCodeAsync(String toEmail, String code);
 }

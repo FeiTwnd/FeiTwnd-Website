@@ -13,10 +13,11 @@ public interface AdminService {
 
     /**
      * 管理员登录
-     * @param adminLoginDTO
-     * @return
+     * @param adminLoginDTO 登录参数
+     * @param ip 客户端IP，用于按"账号+IP"维度统计失败次数
+     * @return 登录结果
      */
-    AdminLoginVO login(AdminLoginDTO adminLoginDTO) throws Exception;
+    AdminLoginVO login(AdminLoginDTO adminLoginDTO, String ip) throws Exception;
 
     /**
      * 获取管理员信息

@@ -5,6 +5,8 @@ package cc.feitwnd.constant;
  */
 public class MessageConstant {
     public static final String PASSWORD_ERROR = "密码错误";
+    public static final String LOGIN_FAILED = "用户名、密码或验证码错误";
+    public static final String LOGIN_LOCKED = "登录失败次数过多,请稍后再试,剩余";
     public static final String NEW_PASSWORD_NOT_MATCH = "两次输入的新密码不一致";
     public static final String OLD_PASSWORD_ERROR = "原密码错误";
     public static final String NEW_PASSWORD_NOT_CHANGE = "新密码不得与原密码相同";

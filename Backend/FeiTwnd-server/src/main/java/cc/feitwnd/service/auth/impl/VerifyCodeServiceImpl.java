@@ -26,12 +26,14 @@ public class VerifyCodeServiceImpl implements VerifyCodeService {
     private static final String KEY_RATE_LIMIT = "rate_limit:";
     private static final String KEY_ATTEMPT_COUNT = "attempt_count:";
     private static final String KEY_LOCK = "lock:";
+    private static final String KEY_HOURLY_COUNT = "verify_code_hourly:";
 
     // 时间常量
     private static final int RATE_LIMIT_SECONDS = 60; // 发送频率限制60秒
     private static final int CODE_TTL_MINUTES = 5;    // 验证码有效期5分钟
     private static final int MAX_ATTEMPTS = 5;        // 最大尝试次数
     private static final int LOCK_MINUTES = 30;       // 锁定30分钟
+    private static final int MAX_SENDS_PER_HOUR = 10; // 每账号每小时最多发送次数，防止消耗邮件额度
 
     /** 验证码使用安全随机数，避免被推算 */
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -52,17 +54,26 @@ public class VerifyCodeServiceImpl implements VerifyCodeService {
         redis.opsForValue().set(KEY_VERIFY_CODE + key, code, CODE_TTL_MINUTES, TimeUnit.MINUTES);
         // 设置发送频率限制
         redis.opsForValue().set(KEY_RATE_LIMIT + key, "1", RATE_LIMIT_SECONDS, TimeUnit.SECONDS);
+        // 记录本小时发送次数
+        Long sends = redis.opsForValue().increment(KEY_HOURLY_COUNT + key, 1L);
+        if (sends != null && sends == 1L) {
+            redis.expire(KEY_HOURLY_COUNT + key, 1, TimeUnit.HOURS);
+        }
         // 新验证码重置尝试次数，但不解除锁定：锁定必须等其自然过期，防止用"重新发码"绕过锁定
         redis.delete(KEY_ATTEMPT_COUNT + key);
     }
 
-    // 邮箱是否可以发送验证码（频率限制+锁定检查）
+    // 邮箱是否可以发送验证码（锁定检查+60秒冷却+每小时上限）
     public boolean canSendCode(String account) {
         String key = normalize(account);
         if (isLocked(key)) {
             return false;
         }
-        return redis.opsForValue().get(KEY_RATE_LIMIT + key) == null;
+        if (redis.opsForValue().get(KEY_RATE_LIMIT + key) != null) {
+            return false;
+        }
+        Object sends = redis.opsForValue().get(KEY_HOURLY_COUNT + key);
+        return !(sends instanceof Number) || ((Number) sends).longValue() < MAX_SENDS_PER_HOUR;
     }
 
     // 获取剩余验证码冷却时间(秒)
@@ -128,12 +139,14 @@ public class VerifyCodeServiceImpl implements VerifyCodeService {
             attemptCount = 1L;
         }
 
-        // 如果是第一次失败，设置过期时间
-        if (attemptCount == 1) {
+        // 首次失败时设置过期时间：跟随验证码剩余有效期；
+        // 没有已发送的验证码时（getExpire 返回 -2 或 null）退回验证码完整有效期，
+        // 否则计数永不过期，锁定解除后再错一次就会被立即重新锁定
+        Long countTtl = redis.getExpire(KEY_ATTEMPT_COUNT + account, TimeUnit.SECONDS);
+        if (attemptCount == 1 || countTtl == null || countTtl < 0) {
             Long codeTtl = redis.getExpire(KEY_VERIFY_CODE + account, TimeUnit.SECONDS);
-            if (codeTtl > 0) {
-                redis.expire(KEY_ATTEMPT_COUNT + account, codeTtl, TimeUnit.SECONDS);
-            }
+            long ttlSeconds = (codeTtl != null && codeTtl > 0) ? codeTtl : CODE_TTL_MINUTES * 60L;
+            redis.expire(KEY_ATTEMPT_COUNT + account, ttlSeconds, TimeUnit.SECONDS);
         }
 
         // 达到最大尝试次数，锁定该账号

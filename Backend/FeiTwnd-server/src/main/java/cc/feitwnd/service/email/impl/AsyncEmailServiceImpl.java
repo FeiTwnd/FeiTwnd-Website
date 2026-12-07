@@ -53,4 +53,16 @@ public class AsyncEmailServiceImpl implements AsyncEmailService {
             log.error("异步发送新文章通知邮件失败: to={}, title={}, ex={}", MaskUtil.email(toEmail), articleTitle, e.getMessage());
         }
     }
+
+    /**
+     * 异步发送管理端登录验证码邮件
+     */
+    @Async("taskExecutor")
+    public void sendVerifyCodeAsync(String toEmail, String code) {
+        try {
+            emailService.sendVerifyCode(toEmail, code);
+        } catch (Exception e) {
+            log.error("异步发送验证码邮件失败: to={}, ex={}", MaskUtil.email(toEmail), e.getMessage());
+        }
+    }
 }

@@ -6,6 +6,8 @@ import cc.feitwnd.result.Result;
 import cc.feitwnd.service.system.AdminService;
 import cc.feitwnd.vo.AdminLoginVO;
 import cc.feitwnd.vo.AdminVO;
+import cc.feitwnd.utils.IpUtil;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,10 +43,11 @@ public class AdminController {
     @PostMapping("/login")
     @RateLimit(type = RateLimit.Type.IP, tokens = 5, burstCapacity = 8,
             timeWindow = 60, message = "操作过于频繁，请稍后再试")
-    public Result<AdminLoginVO> AdminLogin(@Valid @RequestBody AdminLoginDTO adminLoginDTO) throws Exception {
+    public Result<AdminLoginVO> AdminLogin(@Valid @RequestBody AdminLoginDTO adminLoginDTO,
+                                           HttpServletRequest request) throws Exception {
         // 禁止打印 DTO：其中含明文口令
         log.info("管理员登录, username={}", adminLoginDTO.getUsername());
-        AdminLoginVO adminLoginVO = adminService.login(adminLoginDTO);
+        AdminLoginVO adminLoginVO = adminService.login(adminLoginDTO, IpUtil.getClientIp(request));
         return Result.success(adminLoginVO);
     }
 
