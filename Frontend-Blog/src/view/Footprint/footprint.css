@@ -251,6 +251,8 @@
   .fp .brand span {display:none}
   .fp nav button {padding:5px 14px}
   .fp .side {display:contents}
+  /* .side 改成 display:contents 后自身不生成盒子，透明度落不到固定定位的子元素上，时间线视图要直接隐藏它们 */
+  .fp.v-time .intro,.fp.v-time #card {opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s var(--ease),visibility 0s .35s}
   .fp .intro {position:fixed;z-index:10;top:72px;left:5vw;right:5vw;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
   .fp .intro .eyebrow,.fp .intro .desc {display:none}
   .fp .side h1 {font-size:26px;margin:0}
