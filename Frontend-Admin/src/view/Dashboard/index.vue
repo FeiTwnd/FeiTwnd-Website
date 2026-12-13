@@ -117,12 +117,12 @@ const makeLineOption = (title, categories, data, color) => ({
     type: 'category',
     data: categories,
     axisLine: { lineStyle: { color: '#e4e7ed' } },
-    axisLabel: { color: '#909399', fontSize: 12 }
+    axisLabel: { color: '#626d7c', fontSize: 12 }
   },
   yAxis: {
     type: 'value',
     splitLine: { lineStyle: { color: '#f0f0f0' } },
-    axisLabel: { color: '#909399', fontSize: 12 }
+    axisLabel: { color: '#626d7c', fontSize: 12 }
   },
   series: [
     {
@@ -196,7 +196,7 @@ const fetchBarChart = async () => {
     xAxis: {
       type: 'value',
       splitLine: { lineStyle: { color: '#f0f0f0' } },
-      axisLabel: { color: '#909399', fontSize: 11 }
+      axisLabel: { color: '#626d7c', fontSize: 12 }
     },
     yAxis: {
       type: 'category',
@@ -453,7 +453,7 @@ onMounted(() => {
 
 .stat-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--el-text-color-secondary);
   margin-top: 4px;
 }
 

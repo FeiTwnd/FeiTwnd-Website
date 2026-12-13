@@ -1005,8 +1005,8 @@ onMounted(() => {
   padding: 0;
 }
 .article-content :deep(.md-editor-preview) {
-  font-size: 15.5px;
-  line-height: 1.85;
+  font-size: clamp(16px, 1.5vw, 16.5px);
+  line-height: 1.9;
   color: var(--blog-text, #333);
 }
 
@@ -1025,8 +1025,8 @@ onMounted(() => {
 }
 /* 回退 v-html 用的极简样式 */
 .fallback-content {
-  font-size: 15.5px;
-  line-height: 1.85;
+  font-size: clamp(16px, 1.5vw, 16.5px);
+  line-height: 1.9;
   color: var(--blog-text, #333);
 }
 .fallback-content :deep(h1),
@@ -1104,7 +1104,7 @@ onMounted(() => {
   border: none;
   cursor: pointer;
   font-size: 13px;
-  color: #909399;
+  color: var(--blog-text3);
   padding: 4px 8px;
   border-radius: 4px;
   font-family: inherit;
@@ -1198,7 +1198,7 @@ onMounted(() => {
 .cancel-reply {
   cursor: pointer;
   margin-left: 6px;
-  color: #909399;
+  color: var(--blog-text3);
   font-size: 16px;
 }
 .form-row {
@@ -1231,7 +1231,7 @@ onMounted(() => {
   position: absolute;
   right: 8px;
   font-size: 16px;
-  color: #909399;
+  color: var(--blog-text3);
   cursor: pointer;
   user-select: none;
   transition: color 0.15s;
@@ -1407,7 +1407,7 @@ onMounted(() => {
 }
 .c-reply-to {
   font-size: 12px;
-  color: #909399;
+  color: var(--blog-text3);
 }
 .c-pending {
   font-size: 10px;
@@ -1533,7 +1533,7 @@ onMounted(() => {
 }
 .c-actions a {
   font-size: 12px;
-  color: #909399;
+  color: var(--blog-text3);
   cursor: pointer;
   text-decoration: none;
 }
@@ -1564,13 +1564,13 @@ onMounted(() => {
 .empty-comment {
   padding: 32px 0;
   text-align: center;
-  color: #909399;
+  color: var(--blog-text3);
   font-size: 14px;
 }
 .not-found {
   padding: 80px 0;
   text-align: center;
-  color: #909399;
+  color: var(--blog-text3);
   font-size: 16px;
 }
 

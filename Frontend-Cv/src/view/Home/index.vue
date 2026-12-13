@@ -553,16 +553,16 @@ onMounted(async () => {
   padding-left: 12px;
 }
 .tl-sub {
-  font-size: 14.5px;
+  font-size: 15px;
   color: var(--cv-muted);
   margin: 6px 0 0;
   font-weight: 500;
 }
 .tl-content {
-  font-size: 14.5px;
+  font-size: 15px;
   color: var(--cv-muted);
   margin: 10px 0 0;
-  line-height: 1.7;
+  line-height: 1.8;
   white-space: pre-line;
 }
 

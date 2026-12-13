@@ -2,7 +2,7 @@
 defineProps({
   article: { type: Object, required: true }
 })
-const fmtDate = (d) => (d ? d.slice(0, 16).replace('T', ' ') : '')
+const fmtDate = (d) => (d ? d.slice(0, 10) : '')
 </script>
 
 <template>
@@ -38,13 +38,6 @@ const fmtDate = (d) => (d ? d.slice(0, 16).replace('T', ' ') : '')
           ><i class="iconfont icon-pinglun" />
           {{ article.commentCount ?? 0 }}</span
         >
-        <span
-          ><i class="iconfont icon-dianzan" />
-          {{ article.likeCount ?? 0 }}</span
-        >
-        <span v-if="article.wordCount"
-          ><i class="iconfont icon-guidang" /> {{ article.wordCount }} 字</span
-        >
         <span v-if="article.readingTime"
           ><i class="iconfont icon-time" /> {{ article.readingTime }} 分钟</span
         >
@@ -66,7 +59,7 @@ const fmtDate = (d) => (d ? d.slice(0, 16).replace('T', ' ') : '')
   transition:
     box-shadow 0.2s,
     transform 0.2s;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 .article-card:hover {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
@@ -92,7 +85,7 @@ const fmtDate = (d) => (d ? d.slice(0, 16).replace('T', ' ') : '')
 .card-body {
   flex: 1;
   min-width: 0;
-  padding: 16px 20px;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -102,9 +95,11 @@ const fmtDate = (d) => (d ? d.slice(0, 16).replace('T', ' ') : '')
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  padding-right: 24px;
   font-size: 12px;
-  color: #909399;
+  color: var(--blog-text3);
 }
 .card-top .iconfont {
   font-size: 12px;
@@ -129,9 +124,9 @@ const fmtDate = (d) => (d ? d.slice(0, 16).replace('T', ' ') : '')
 }
 .card-title {
   font-family: var(--blog-serif);
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 700;
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   line-height: 1.4;
   color: #303133;
   display: -webkit-box;
@@ -140,7 +135,7 @@ const fmtDate = (d) => (d ? d.slice(0, 16).replace('T', ' ') : '')
   overflow: hidden;
 }
 .card-summary {
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: #606266;
   margin: 0 0 8px;
   line-height: 1.65;
@@ -156,17 +151,18 @@ const fmtDate = (d) => (d ? d.slice(0, 16).replace('T', ' ') : '')
   margin-bottom: 8px;
 }
 .card-tag {
-  font-size: 11px;
-  color: #909399;
+  font-size: 12px;
+  color: var(--blog-text3);
   padding: 1px 6px;
   background: #f5f7fa;
   border-radius: 3px;
 }
 .card-meta {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 4px 14px;
   font-size: 12px;
-  color: #909399;
+  color: var(--blog-text3);
   margin-top: auto;
 }
 .card-meta .iconfont {
@@ -177,6 +173,9 @@ const fmtDate = (d) => (d ? d.slice(0, 16).replace('T', ' ') : '')
 @media (max-width: 600px) {
   .article-card {
     flex-direction: column;
+  }
+  .card-body {
+    padding: 16px;
   }
   .card-cover {
     width: 100%;

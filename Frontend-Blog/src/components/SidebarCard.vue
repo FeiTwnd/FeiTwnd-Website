@@ -457,13 +457,13 @@ const goTag = (slug) => {
 }
 .info-tag {
   font-size: 12px;
-  color: #909399;
+  color: var(--blog-text3);
   margin: 0 0 6px;
 }
 .info-description {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
-  color: #909399;
+  color: var(--blog-text3);
   margin: 0 0 6px;
 }
 .info-location {
@@ -508,8 +508,8 @@ const goTag = (slug) => {
   font-family: var(--blog-serif);
 }
 .stat-label {
-  font-size: 11px;
-  color: #909399;
+  font-size: 12px;
+  color: var(--blog-text3);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -602,18 +602,18 @@ const goTag = (slug) => {
 }
 .modal-item .iconfont {
   font-size: 15px;
-  color: #909399;
+  color: var(--blog-text3);
 }
 .modal-name {
   flex: 1;
 }
 .modal-count {
   font-size: 12px;
-  color: #909399;
+  color: var(--blog-text3);
 }
 .modal-empty {
   text-align: center;
-  color: #909399;
+  color: var(--blog-text3);
   padding: 20px;
   font-size: 14px;
 }
@@ -650,8 +650,8 @@ const goTag = (slug) => {
   background: #f5f7fa;
   border-radius: 8px;
   padding: 1px 6px;
-  font-size: 11px;
-  color: #909399;
+  font-size: 12px;
+  color: var(--blog-text3);
   margin-left: 2px;
 }
 
@@ -805,7 +805,7 @@ const goTag = (slug) => {
   font-size: 13px;
 }
 .rss-label {
-  color: #909399;
+  color: var(--blog-text3);
   min-width: 36px;
 }
 .rss-value {
@@ -838,7 +838,7 @@ const goTag = (slug) => {
   font-size: 13px;
   border: none;
   background: #f5f7fa;
-  color: #909399;
+  color: var(--blog-text3);
   border-radius: 6px;
   cursor: pointer;
   font-family: inherit;

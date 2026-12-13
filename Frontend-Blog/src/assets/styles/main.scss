@@ -4,7 +4,7 @@
   --blog-card: #ffffff;
   --blog-text: #303133;
   --blog-text2: #606266;
-  --blog-text3: #909399;
+  --blog-text3: #626d7c;
   --blog-border: #e4e7ed;
   --blog-border-light: #ebeef5;
   --blog-hover: #f5f7fa;
@@ -22,7 +22,7 @@
 
   --el-text-color-primary: #303133;
   --el-text-color-regular: #606266;
-  --el-text-color-secondary: #909399;
+  --el-text-color-secondary: var(--blog-text3);
   --el-text-color-placeholder: #c0c4cc;
 
   --el-border-color: #e4e7ed;
@@ -204,7 +204,7 @@ html.dark {
   --blog-card: #232323;
   --blog-text: #e5e5e5;
   --blog-text2: #b0b0b0;
-  --blog-text3: #808080;
+  --blog-text3: #aaaeb6;
   --blog-border: #333;
   --blog-border-light: #2c2c2c;
   --blog-hover: #2a2a2a;
@@ -217,7 +217,7 @@ html.dark {
   --el-fill-color-blank: #232323;
   --el-text-color-primary: #e5e5e5;
   --el-text-color-regular: #b0b0b0;
-  --el-text-color-secondary: #808080;
+  --el-text-color-secondary: var(--blog-text3);
   --el-text-color-placeholder: #555;
   --el-border-color: #3a3a3a;
   --el-border-color-light: #333;
@@ -355,7 +355,6 @@ html.dark .stat-label,
 html.dark .sg-label,
 html.dark .card-meta,
 html.dark .card-date,
-html.dark .card-summary,
 html.dark .modal-count,
 html.dark .link-desc,
 html.dark .item-date,
@@ -369,6 +368,7 @@ html.dark .card-header {
   color: var(--blog-text3) !important;
 }
 
+html.dark .card-summary,
 html.dark .card-category,
 html.dark .nav-mobile-link,
 html.dark .social-link,

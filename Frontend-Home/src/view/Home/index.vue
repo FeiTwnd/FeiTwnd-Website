@@ -289,6 +289,7 @@ h1 {
   margin: 0 0 2.5rem;
   color: var(--muted-light);
   font-size: clamp(1.2rem, 3vw, 1.4rem);
+  line-height: 1.55;
   font-weight: 400;
   animation: fadeIn 0.5s ease-out 0.4s forwards;
   opacity: 0;
@@ -339,8 +340,8 @@ h1 {
 footer {
   margin-top: 3.2rem;
   color: var(--muted-light);
-  font-size: 0.9rem;
-  line-height: 1.6;
+  font-size: 0.9375rem;
+  line-height: 1.7;
   animation: fadeIn 0.6s ease-out 0.8s forwards;
   opacity: 0;
 }

@@ -130,7 +130,7 @@ onMounted(() => {
   gap: 8px;
 }
 .search-count {
-  color: #909399;
+  color: var(--blog-text3);
   font-size: 13px;
 }
 .clear-search {
@@ -155,7 +155,7 @@ onMounted(() => {
   padding: 20px;
   background: #fff;
   border-radius: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
   border: 1px solid #ebeef5;
 }
 .skeleton-cover {
@@ -197,7 +197,7 @@ onMounted(() => {
 .empty-tip {
   padding: 60px 0;
   text-align: center;
-  color: #909399;
+  color: var(--blog-text3);
   font-size: 14px;
   background: #fff;
   border-radius: 8px;
