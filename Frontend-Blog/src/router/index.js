@@ -79,6 +79,8 @@ const router = createRouter({
         {
           path: '',
           name: 'footprint',
+          // 地图本身由父组件渲染，子路由只占位
+          component: { render: () => null },
           meta: { title: '足迹' }
         },
         {
