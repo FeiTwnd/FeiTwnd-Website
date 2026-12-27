@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import SwallowMark from './SwallowMark.vue'
 import { useBlogStore } from '@/stores'
 import bgcImg from '@/assets/images/bgc.webp'
 
@@ -29,6 +30,7 @@ const bgImage = computed(() => {
 <template>
   <div class="hero-banner" :style="{ backgroundImage: `url(${bgImage})` }">
     <div class="hero-overlay" />
+    <SwallowMark :key="route.path" class="hero-swallow" flying />
     <div class="hero-fade" />
     <div class="hero-content">
       <!-- 主页: 显示个人信息 -->
@@ -81,6 +83,44 @@ const bgImage = computed(() => {
   inset: 0;
   background: rgba(0, 0, 0, 0.35);
   z-index: 1;
+}
+/* 路由进入时从题字下方飞过一次，不阻塞内容加载。 */
+.hero-swallow {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-swallow {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    bottom: 12%;
+    width: clamp(24px, 3vw, 40px);
+    color: #fcf8f0;
+    pointer-events: none;
+    animation: fly-across 1.84s linear both;
+  }
+}
+@keyframes fly-across {
+  0% {
+    transform: translateX(-100%) rotate(10deg);
+    opacity: 0;
+  }
+  18% {
+    transform: translate(16vw, -2vh) rotate(16deg);
+    opacity: 0.9;
+  }
+  55% {
+    transform: translate(54vw, 0) rotate(24deg);
+  }
+  85% {
+    transform: translate(85vw, -2vh) rotate(4deg);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(100vw, -9vh);
+    opacity: 0;
+  }
 }
 .hero-fade {
   position: absolute;
@@ -158,6 +198,10 @@ const bgImage = computed(() => {
   .hero-banner {
     height: 30vh;
     min-height: 200px;
+  }
+  .hero-swallow {
+    bottom: 6%;
+    animation-duration: 1.38s;
   }
   .hero-title {
     font-size: 24px;

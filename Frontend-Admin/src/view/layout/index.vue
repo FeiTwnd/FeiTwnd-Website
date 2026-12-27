@@ -1,11 +1,25 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { useUserStore } from '@/stores'
+import AdminLogo from '@/components/AdminLogo.vue'
+import { useArticleStore, useUserStore } from '@/stores'
 import { getConfigByKey } from '@/api/settings'
 
 const route = useRoute()
 const userStore = useUserStore()
+
+// 保存成功后只重播侧栏光标，发布后跳回列表也能播完。
+const saveCount = ref(0)
+useArticleStore().$onAction(({ name, args, after }) => {
+  if (
+    name === 'saveArticle' ||
+    (name === 'toggleArticlePublish' && args[1] === 1)
+  ) {
+    after(() => {
+      saveCount.value++
+    })
+  }
+})
 
 // 页面刷新时恢复用户信息（含role，用于游客检测）
 const footprintEnabled = ref(false)
@@ -83,10 +97,8 @@ const handleLogout = () => {
     <!-- 左侧菜单 -->
     <aside :class="['sidebar', { collapsed }]">
       <div class="sidebar-logo">
+        <AdminLogo class="logo-icon" :save-count="saveCount" />
         <span v-if="!collapsed" class="logo-text">管理控制台</span>
-        <span v-else class="logo-icon">
-          <span class="iconfont icon-guanliduan" />
-        </span>
       </div>
 
       <nav class="sidebar-nav">
@@ -171,6 +183,8 @@ const handleLogout = () => {
 
 .sidebar-logo {
   height: 60px;
+  flex-shrink: 0;
+  gap: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -183,8 +197,10 @@ const handleLogout = () => {
   overflow: hidden;
 }
 
-.logo-icon .iconfont {
-  font-size: 22px;
+.logo-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
 }
 
 .sidebar-nav {

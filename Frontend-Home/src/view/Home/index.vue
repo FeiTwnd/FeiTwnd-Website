@@ -172,10 +172,19 @@ watch([() => socialMedia.value, isDataLoaded], () => {
             {{ icpBeian }}
           </a>
           <span class="beian-divider">|</span>
-          <span
-            >© {{ startYear }}-{{ currentYear }}
-            {{ personalInfo.nickname }}.</span
-          >
+          <span class="copyright">
+            <svg viewBox="32 38 192 180" aria-hidden="true" focusable="false">
+              <path
+                fill="#D77B4D"
+                d="M172 99L188 96Q193 80 215 78Q211 98 191 100Q211 101 215 121Q195 120 187 102L172 104Z"
+              />
+              <path
+                fill="currentColor"
+                d="M42 50C79 50 119 63 128 82Q130 87 130 92Q133 94 137 91C149 82 163 85 170 97L181 100C168 105 167 117 157 130C146 144 129 145 109 160Q82 180 56 206L85 166Q63 172 40 184C68 161 94 154 103 137C80 133 56 118 39 104Q86 117 111 109C95 82 73 64 42 50Z"
+              />
+            </svg>
+            © {{ startYear }}-{{ currentYear }} {{ personalInfo.nickname }}.
+          </span>
         </div>
       </footer>
     </main>
@@ -353,6 +362,19 @@ footer {
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   margin-top: 0.5rem;
+}
+
+.copyright {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.copyright svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--text-light);
 }
 
 .beian-info a {

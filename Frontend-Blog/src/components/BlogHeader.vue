@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import SwallowMark from './SwallowMark.vue'
 import { useBlogStore, useThemeStore } from '@/stores'
 import { getConfigByKey } from '@/api/systemConfig'
 
@@ -150,7 +151,10 @@ const navTo = (item) => {
   <header class="site-header" :class="{ scrolled, dark: themeStore.isDark }">
     <div class="header-inner">
       <div class="header-left">
-        <router-link to="/" class="site-title">FeiTwnd's Blog</router-link>
+        <router-link to="/" class="site-title" aria-label="FeiTwnd's Blog">
+          <SwallowMark class="site-mark" />
+          <span>FeiTwnd's Blog</span>
+        </router-link>
         <nav class="nav-desktop">
           <template v-for="item in navItems" :key="item.label">
             <a
@@ -392,7 +396,30 @@ const navTo = (item) => {
   align-items: center;
   gap: 28px;
 }
+.site-mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: #fcf8f0;
+  transition: color 0.3s;
+}
+.scrolled:not(.dark) .site-mark {
+  color: #202123;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .site-mark {
+    transition:
+      color 0.3s,
+      transform 0.25s ease-out;
+  }
+  .site-title:hover .site-mark {
+    transform: translate(2px, -3px) rotate(-5deg);
+  }
+}
 .site-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--blog-serif);
   font-size: 18px;
   font-weight: 800;
@@ -867,18 +894,25 @@ const navTo = (item) => {
   color: #e5e5e5;
 }
 
-@media (max-width: 768px) {
-  .nav-desktop {
-    display: none;
+@media (min-width: 1001px) and (max-width: 1199px) {
+  .header-left {
+    gap: 14px;
   }
-  .mini-player-wrap {
-    display: none;
+  .nav-link {
+    padding-inline: 5px;
   }
-  .theme-toggle {
+}
+@media (min-width: 1001px) {
+  .header-right:has(.search-box.expanded) .player-title {
     display: none;
   }
   .search-box.expanded {
-    width: 120px;
+    width: clamp(110px, 100vw - 900px, 180px);
+  }
+}
+@media (max-width: 1000px) {
+  .nav-desktop {
+    display: none;
   }
   .mobile-menu-btn {
     display: block;
@@ -889,6 +923,24 @@ const navTo = (item) => {
   }
   .header-inner {
     padding: 0 16px;
+  }
+}
+@media (max-width: 768px) {
+  .site-mark {
+    width: 26px;
+    height: 26px;
+  }
+  .mini-player-wrap,
+  .theme-toggle {
+    display: none;
+  }
+  .search-box.expanded {
+    width: 120px;
+  }
+}
+@media (max-width: 420px) {
+  .header-inner:has(.search-box.expanded) .site-title span {
+    display: none;
   }
 }
 </style>

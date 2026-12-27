@@ -1,5 +1,6 @@
 <script setup>
 import { ref, reactive, computed, onUnmounted } from 'vue'
+import AdminLogo from '@/components/AdminLogo.vue'
 import { useUserStore } from '@/stores'
 import { sendCode } from '@/api/auth'
 
@@ -86,9 +87,7 @@ onUnmounted(() => {
     <div class="login-box">
       <!-- 标题区 -->
       <div class="login-header">
-        <div class="login-brand">
-          <span class="iconfont icon-guanliduan brand-icon" />
-        </div>
+        <AdminLogo class="login-brand" />
         <h1 class="login-title">管理控制台</h1>
       </div>
 
@@ -211,19 +210,10 @@ onUnmounted(() => {
 }
 
 .login-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
-  background: #000000;
+  display: block;
+  width: 64px;
+  height: 64px;
   margin: 0 auto 16px;
-}
-
-.brand-icon {
-  font-size: 26px;
-  color: #ffffff;
 }
 
 .login-title {
