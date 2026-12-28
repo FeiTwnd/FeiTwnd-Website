@@ -59,11 +59,8 @@ export const useArticleStore = defineStore('article', () => {
    * @param {Object} data
    */
   const saveArticle = async (data) => {
-    if (data.id) {
-      await updateArticle(data)
-    } else {
-      await createArticle(data)
-    }
+    const res = await (data.id ? updateArticle(data) : createArticle(data))
+    return res.data
   }
 
   /**

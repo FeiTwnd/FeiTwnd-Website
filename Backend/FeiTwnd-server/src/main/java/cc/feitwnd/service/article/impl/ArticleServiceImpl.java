@@ -19,6 +19,7 @@ import cc.feitwnd.service.async.SummaryBackfillAsyncService;
 import cc.feitwnd.utils.MarkdownUtil;
 import cc.feitwnd.vo.ArticleArchiveItemVO;
 import cc.feitwnd.vo.ArticleArchiveVO;
+import cc.feitwnd.vo.ArticleSaveVO;
 import cc.feitwnd.vo.ArticleVO;
 import cc.feitwnd.vo.BlogArticleDetailVO;
 import cc.feitwnd.vo.BlogArticleVO;
@@ -82,7 +83,7 @@ public class ArticleServiceImpl implements ArticleService {
             @CacheEvict(value = "articleArchive", allEntries = true),
             @CacheEvict(value = "blogReport", allEntries = true)
     })
-    public void createArticle(ArticleDTO articleDTO) {
+    public ArticleSaveVO createArticle(ArticleDTO articleDTO) {
         Articles articles = new Articles();
         BeanUtils.copyProperties(articleDTO, articles);
 
@@ -130,6 +131,7 @@ public class ArticleServiceImpl implements ArticleService {
                         articles.getId(), articles.getTitle(), articles.getContentMarkdown());
             }
         }
+        return new ArticleSaveVO(articles.getId());
     }
 
     /**
@@ -181,7 +183,7 @@ public class ArticleServiceImpl implements ArticleService {
             @CacheEvict(value = "articleArchive", allEntries = true),
             @CacheEvict(value = "blogReport", allEntries = true)
     })
-    public void updateArticle(ArticleDTO articleDTO) {
+    public ArticleSaveVO updateArticle(ArticleDTO articleDTO) {
         Articles articles = articleMapper.getById(articleDTO.getId());
         if (articles == null) {
             throw new ArticleException(MessageConstant.ARTICLE_NOT_FOUND);
@@ -230,6 +232,7 @@ public class ArticleServiceImpl implements ArticleService {
                         articles.getId(), articles.getTitle(), articles.getContentMarkdown());
             }
         }
+        return new ArticleSaveVO(articles.getId());
     }
 
     /**

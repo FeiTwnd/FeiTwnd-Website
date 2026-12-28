@@ -13,8 +13,6 @@ const route = useRoute()
 const router = useRouter()
 const articleStore = useArticleStore()
 
-const isEdit = computed(() => !!route.params.id)
-
 // 后端是否启用了 AI 摘要模块（未打包或未启用时为 false，隐藏 AI 开关）
 const aiEnabled = ref(false)
 
@@ -40,6 +38,7 @@ const onHtmlChanged = (html) => {
   form.value.contentHtml = html
 }
 
+const isEdit = computed(() => !!(form.value.id || route.params.id))
 const saving = ref(false)
 const uploadingCover = ref(false)
 const editorPanelRef = ref(null)
@@ -140,7 +139,8 @@ const handleSave = async (isPublished) => {
     if (isPublished === 1 && form.value.aiGenerateSummary) {
       payload.summary = ''
     }
-    await articleStore.saveArticle(payload)
+    const result = await articleStore.saveArticle(payload)
+    form.value.id = result.id
     form.value.isPublished = isPublished
     initialSnapshot.value = submitted
     ElMessage.success(isPublished ? '发布成功' : '保存草稿成功')
@@ -216,7 +216,7 @@ onMounted(async () => {
   aiEnabled.value = aiStatus?.enabled === true
 
   await Promise.all([articleStore.fetchCategories(), articleStore.fetchTags()])
-  if (isEdit.value) {
+  if (route.params.id) {
     const res = await articleStore.fetchDetail(route.params.id)
     if (res) {
       Object.assign(form.value, {

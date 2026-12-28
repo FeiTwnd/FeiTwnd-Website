@@ -8,6 +8,7 @@ import cc.feitwnd.enumeration.OperationType;
 import cc.feitwnd.result.PageResult;
 import cc.feitwnd.result.Result;
 import cc.feitwnd.service.article.ArticleService;
+import cc.feitwnd.vo.ArticleSaveVO;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,10 +58,9 @@ public class ArticleController {
      */
     @PostMapping
     @OperationLog(value = OperationType.INSERT, target = "article")
-    public Result createArticle(@Valid @RequestBody ArticleDTO articleDTO) {
+    public Result<ArticleSaveVO> createArticle(@Valid @RequestBody ArticleDTO articleDTO) {
         log.info("创建文章: {}", articleDTO);
-        articleService.createArticle(articleDTO);
-        return Result.success();
+        return Result.success(articleService.createArticle(articleDTO));
     }
 
     /**
@@ -70,10 +70,9 @@ public class ArticleController {
      */
     @PutMapping
     @OperationLog(value = OperationType.UPDATE, target = "article", targetId = "#articleDTO.id")
-    public Result updateArticle(@Valid @RequestBody ArticleDTO articleDTO) {
+    public Result<ArticleSaveVO> updateArticle(@Valid @RequestBody ArticleDTO articleDTO) {
         log.info("更新文章: {}", articleDTO);
-        articleService.updateArticle(articleDTO);
-        return Result.success();
+        return Result.success(articleService.updateArticle(articleDTO));
     }
 
     /**

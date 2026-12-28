@@ -5,6 +5,7 @@ import cc.feitwnd.dto.ArticlePageQueryDTO;
 import cc.feitwnd.entity.Articles;
 import cc.feitwnd.result.PageResult;
 import cc.feitwnd.vo.ArticleArchiveVO;
+import cc.feitwnd.vo.ArticleSaveVO;
 import cc.feitwnd.vo.BlogArticleDetailVO;
 
 import java.util.List;
@@ -18,7 +19,7 @@ public interface ArticleService {
      * 创建文章
      * @param articleDTO
      */
-    void createArticle(ArticleDTO articleDTO);
+    ArticleSaveVO createArticle(ArticleDTO articleDTO);
 
     /**
      * 分页条件查询文章列表（含草稿）
@@ -38,7 +39,7 @@ public interface ArticleService {
      * 更新文章
      * @param articleDTO
      */
-    void updateArticle(ArticleDTO articleDTO);
+    ArticleSaveVO updateArticle(ArticleDTO articleDTO);
 
     /**
      * 批量删除文章
