@@ -23,13 +23,7 @@ const themeStore = useThemeStore()
 const { articleCover, articleTitle, articleMeta } = inject('setHero')
 
 /* MdPreview 暗黑模式适配 */
-const previewTheme = computed(() => {
-  if (themeStore.mode === 'dark') return 'dark'
-  if (themeStore.mode === 'light') return 'light'
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light'
-})
+const previewTheme = computed(() => (themeStore.isDark ? 'dark' : 'light'))
 
 const article = ref(null)
 const loading = ref(true)
