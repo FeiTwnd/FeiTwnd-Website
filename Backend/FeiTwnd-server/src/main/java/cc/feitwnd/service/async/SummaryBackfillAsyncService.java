@@ -14,6 +14,7 @@ public interface SummaryBackfillAsyncService {
      * @param articleId        文章ID
      * @param title            文章标题
      * @param contentMarkdown  文章 Markdown 内容（随参数传入，避免异步线程读取未提交数据）
+     * @return 是否已提交生成任务
      */
-    void backfillSummaryAsync(Long articleId, String title, String contentMarkdown);
+    boolean queueSummary(Long articleId, String title, String contentMarkdown);
 }

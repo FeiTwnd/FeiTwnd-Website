@@ -1,18 +1,19 @@
 package cc.feitwnd.service.async.impl;
 
-import cc.feitwnd.entity.Articles;
 import cc.feitwnd.extension.ai.AiSummaryGenerator;
 import cc.feitwnd.mapper.ArticleMapper;
 import cc.feitwnd.service.async.SummaryBackfillAsyncService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * AI 摘要异步回填服务实现
@@ -37,16 +38,26 @@ public class SummaryBackfillAsyncServiceImpl implements SummaryBackfillAsyncServ
     @Autowired
     private CacheManager cacheManager;
 
-    /**
-     * 异步生成摘要并回填；全程失败仅记日志，绝不影响发布主流程
-     */
-    @Async("taskExecutor")
-    public void backfillSummaryAsync(Long articleId, String title, String contentMarkdown) {
+    @Autowired
+    @Qualifier("taskExecutor")
+    private Executor taskExecutor;
+
+    @Override
+    public boolean queueSummary(Long articleId, String title, String contentMarkdown) {
         AiSummaryGenerator generator = aiSummaryGeneratorProvider.getIfAvailable();
         if (generator == null) {
-            log.info("AI 摘要模块未启用，跳过摘要生成: articleId={}", articleId);
-            return;
+            return false;
         }
+        try {
+            taskExecutor.execute(() -> generateAndSave(generator, articleId, title, contentMarkdown));
+            return true;
+        } catch (RejectedExecutionException e) {
+            log.warn("摘要生成任务提交失败: articleId={}", articleId, e);
+            return false;
+        }
+    }
+
+    private void generateAndSave(AiSummaryGenerator generator, Long articleId, String title, String contentMarkdown) {
         try {
             String generated = generator.generateSummary(title, contentMarkdown);
             if (generated == null || generated.isBlank()) {
@@ -55,8 +66,10 @@ public class SummaryBackfillAsyncServiceImpl implements SummaryBackfillAsyncServ
             }
             // 防御性处理首尾空白，保证回填内容干净
             String summary = generated.trim();
-            // 动态更新只写非空字段，回填摘要不会影响文章其他内容
-            articleMapper.update(Articles.builder().id(articleId).summary(summary).build());
+            // 生成期间作者可能已经补写了摘要。
+            if (articleMapper.fillEmptySummary(articleId, summary) == 0) {
+                return;
+            }
             evictArticleCaches();
             log.info("AI 摘要回填成功: articleId={}", articleId);
         } catch (Exception e) {

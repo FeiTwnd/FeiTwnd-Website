@@ -27,6 +27,10 @@ public interface ArticleMapper {
     @AutoFill(value = OperationType.INSERT)
     void insert(Articles articles);
 
+    @Update("update articles set summary = #{summary}, update_time = current_timestamp " +
+            "where id = #{id} and (summary is null or trim(summary) = '')")
+    int fillEmptySummary(@Param("id") Long id, @Param("summary") String summary);
+
     /**
      * 分页条件查询文章（含分类名称）
      * @param articlePageQueryDTO

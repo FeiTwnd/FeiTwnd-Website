@@ -135,16 +135,15 @@ const handleSave = async (isPublished) => {
   try {
     // 只将本次提交的内容标记为已保存，保留请求期间继续输入的修改。
     const submitted = snapshot()
-    const payload = { ...form.value, isPublished }
-    if (isPublished === 1 && form.value.aiGenerateSummary) {
-      payload.summary = ''
-    }
-    const result = await articleStore.saveArticle(payload)
+    const result = await articleStore.saveArticle({
+      ...form.value,
+      isPublished
+    })
     form.value.id = result.id
     form.value.isPublished = isPublished
     initialSnapshot.value = submitted
     ElMessage.success(isPublished ? '发布成功' : '保存草稿成功')
-    if (isPublished === 1 && form.value.aiGenerateSummary) {
+    if (result.summaryQueued) {
       ElMessage.info('AI 摘要生成中，稍后刷新页面可见')
     }
     if (hasUnsavedChanges()) return false
@@ -321,8 +320,12 @@ onBeforeUnmount(() => {
             size="small"
           />
           <div v-if="aiEnabled" class="ai-summary-switch">
-            <el-switch v-model="form.aiGenerateSummary" size="small" />
-            <span class="ai-summary-tip">AI 生成摘要</span>
+            <el-switch
+              v-model="form.aiGenerateSummary"
+              :disabled="!!form.summary.trim()"
+              size="small"
+            />
+            <span class="ai-summary-tip">摘要为空时可由 AI 生成</span>
           </div>
         </div>
 

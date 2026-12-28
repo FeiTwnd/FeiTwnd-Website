@@ -4,8 +4,8 @@ import cc.feitwnd.constant.MessageConstant;
 import cc.feitwnd.constant.StatusConstant;
 import cc.feitwnd.dto.ArticleDTO;
 import cc.feitwnd.dto.ArticlePageQueryDTO;
-import cc.feitwnd.entity.Articles;
 import cc.feitwnd.entity.ArticleTags;
+import cc.feitwnd.entity.Articles;
 import cc.feitwnd.entity.RssSubscriptions;
 import cc.feitwnd.exception.ArticleException;
 import cc.feitwnd.mapper.ArticleMapper;
@@ -14,8 +14,8 @@ import cc.feitwnd.mapper.RssSubscriptionMapper;
 import cc.feitwnd.properties.WebsiteProperties;
 import cc.feitwnd.result.PageResult;
 import cc.feitwnd.service.article.ArticleService;
-import cc.feitwnd.service.email.AsyncEmailService;
 import cc.feitwnd.service.async.SummaryBackfillAsyncService;
+import cc.feitwnd.service.email.AsyncEmailService;
 import cc.feitwnd.utils.MarkdownUtil;
 import cc.feitwnd.vo.ArticleArchiveItemVO;
 import cc.feitwnd.vo.ArticleArchiveVO;
@@ -125,24 +125,18 @@ public class ArticleServiceImpl implements ArticleService {
         // 仅首次发布时通知RSS订阅者
         if (firstPublishNow) {
             notifyRssSubscribers(articles);
-            // 勾选AI生成摘要且本次未填写摘要时，异步生成并回填（不影响发布接口返回）
-            if (shouldGenerateSummary(articleDTO.getAiGenerateSummary(), articleDTO.getSummary())) {
-                summaryBackfillAsyncService.backfillSummaryAsync(
-                        articles.getId(), articles.getTitle(), articles.getContentMarkdown());
-            }
         }
-        return new ArticleSaveVO(articles.getId());
+        return saveResult(articles, articleDTO);
     }
 
-    /**
-     * 判断是否需要触发AI摘要生成：勾选了AI生成且本次提交的摘要为空
-     * @param aiGenerateSummary 是否勾选AI生成摘要
-     * @param summary 本次提交的摘要
-     * @return 是否需要生成
-     */
-    private boolean shouldGenerateSummary(Boolean aiGenerateSummary, String summary) {
-        return Boolean.TRUE.equals(aiGenerateSummary)
-                && (summary == null || summary.isBlank());
+    /** RSS 仅在首次发布时发送，空摘要则可以在后续发布时补生成。 */
+    private ArticleSaveVO saveResult(Articles article, ArticleDTO request) {
+        boolean queued = StatusConstant.ENABLE.equals(request.getIsPublished())
+                && Boolean.TRUE.equals(request.getAiGenerateSummary())
+                && (article.getSummary() == null || article.getSummary().isBlank())
+                && summaryBackfillAsyncService.queueSummary(
+                        article.getId(), article.getTitle(), article.getContentMarkdown());
+        return new ArticleSaveVO(article.getId(), queued);
     }
 
     /**
@@ -192,7 +186,13 @@ public class ArticleServiceImpl implements ArticleService {
         boolean firstPublishNow = articles.getPublishTime() == null
                 && StatusConstant.ENABLE.equals(articleDTO.getIsPublished());
 
+        // 兼容旧客户端开启 AI 时发送空串，不能因此清空已有摘要。
+        String previousSummary = articles.getSummary();
         BeanUtils.copyProperties(articleDTO, articles);
+        if (Boolean.TRUE.equals(articleDTO.getAiGenerateSummary())
+                && (articles.getSummary() == null || articles.getSummary().isBlank())) {
+            articles.setSummary(previousSummary);
+        }
 
         // 如果从草稿切换到发布状态且尚无发布时间，设置发布时间
         if (firstPublishNow) {
@@ -226,13 +226,8 @@ public class ArticleServiceImpl implements ArticleService {
         // 仅首次发布时通知RSS订阅者
         if (firstPublishNow) {
             notifyRssSubscribers(articles);
-            // 勾选AI生成摘要且本次未填写摘要时，异步生成并回填（不影响发布接口返回）
-            if (shouldGenerateSummary(articleDTO.getAiGenerateSummary(), articleDTO.getSummary())) {
-                summaryBackfillAsyncService.backfillSummaryAsync(
-                        articles.getId(), articles.getTitle(), articles.getContentMarkdown());
-            }
         }
-        return new ArticleSaveVO(articles.getId());
+        return saveResult(articles, articleDTO);
     }
 
     /**

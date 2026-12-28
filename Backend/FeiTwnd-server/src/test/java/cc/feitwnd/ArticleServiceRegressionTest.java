@@ -11,6 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -33,6 +34,31 @@ class ArticleServiceRegressionTest {
                 .contentMarkdown("正文").isPublished(0).aiGenerateSummary(true).build());
 
         assertEquals(42L, result.id());
+        assertFalse(result.summaryQueued());
         verifyNoInteractions(summaries);
+    }
+
+    @Test
+    void republicationWithEmptyAiPayloadKeepsExistingSummary() {
+        when(articles.getById(1L)).thenReturn(Articles.builder()
+                .id(1L).publishTime(LocalDateTime.now()).summary("原摘要").build());
+        var result = articleService.updateArticle(ArticleDTO.builder()
+                .id(1L).isPublished(1).summary("").aiGenerateSummary(true).build());
+
+        verify(articles).update(argThat(article -> "原摘要".equals(article.getSummary())));
+        verifyNoInteractions(summaries);
+        assertFalse(result.summaryQueued());
+    }
+
+    @Test
+    void republicationWithNoSummaryReportsActualQueueResult() {
+        when(articles.getById(1L)).thenReturn(Articles.builder()
+                .id(1L).publishTime(LocalDateTime.now()).build());
+        when(summaries.queueSummary(1L, "标题", "正文")).thenReturn(false, true);
+        var request = ArticleDTO.builder().id(1L).title("标题").contentMarkdown("正文")
+                .isPublished(1).summary("").aiGenerateSummary(true).build();
+
+        assertFalse(articleService.updateArticle(request).summaryQueued());
+        assertTrue(articleService.updateArticle(request).summaryQueued());
     }
 }
