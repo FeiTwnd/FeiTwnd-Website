@@ -1,8 +1,11 @@
 package cc.feitwnd;
 
 import cc.feitwnd.dto.ArticleDTO;
+import cc.feitwnd.entity.ArticleComments;
 import cc.feitwnd.entity.Articles;
+import cc.feitwnd.mapper.ArticleCommentMapper;
 import cc.feitwnd.mapper.ArticleMapper;
+import cc.feitwnd.service.article.impl.ArticleCommentServiceImpl;
 import cc.feitwnd.service.article.impl.ArticleServiceImpl;
 import cc.feitwnd.service.async.SummaryBackfillAsyncService;
 import org.junit.jupiter.api.Test;
@@ -12,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -19,9 +23,11 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class ArticleServiceRegressionTest {
     @Mock ArticleMapper articles;
+    @Mock ArticleCommentMapper comments;
     @Mock SummaryBackfillAsyncService summaries;
 
     @InjectMocks ArticleServiceImpl articleService;
+    @InjectMocks ArticleCommentServiceImpl commentService;
 
     @Test
     void newDraftReturnsGeneratedIdWithoutSchedulingSummary() {
@@ -60,5 +66,19 @@ class ArticleServiceRegressionTest {
 
         assertFalse(articleService.updateArticle(request).summaryQueued());
         assertTrue(articleService.updateArticle(request).summaryQueued());
+    }
+
+    @Test
+    void replySelectedBeforeRootIsCountedOnlyOnce() {
+        var ids = List.of(2L, 1L);
+        when(comments.getByIds(ids)).thenReturn(List.of(
+                ArticleComments.builder().id(2L).rootId(1L).articleId(3L).isApproved(1).build(),
+                ArticleComments.builder().id(1L).articleId(3L).isApproved(1).build()));
+        when(comments.countApprovedByRootId(1L)).thenReturn(1);
+
+        commentService.batchDelete(ids);
+
+        verify(comments).subtractCommentCount(3L, 2);
+        verify(comments).deleteByRootId(1L);
     }
 }

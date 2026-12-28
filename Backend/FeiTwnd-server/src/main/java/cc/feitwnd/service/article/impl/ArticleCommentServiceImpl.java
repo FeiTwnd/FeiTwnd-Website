@@ -14,8 +14,8 @@ import cc.feitwnd.properties.EmailProperties;
 import cc.feitwnd.properties.WebsiteProperties;
 import cc.feitwnd.result.PageResult;
 import cc.feitwnd.service.article.ArticleCommentService;
-import cc.feitwnd.service.email.AsyncEmailService;
 import cc.feitwnd.service.auth.CaptchaService;
+import cc.feitwnd.service.email.AsyncEmailService;
 import cc.feitwnd.service.visitor.UserAgentService;
 import cc.feitwnd.utils.IpUtil;
 import cc.feitwnd.utils.MarkdownUtil;
@@ -26,14 +26,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.Objects;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -110,18 +114,26 @@ public class ArticleCommentServiceImpl implements ArticleCommentService {
      * @param ids
      */
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "articleList", allEntries = true),
+            @CacheEvict(value = "articleDetail", allEntries = true),
+            @CacheEvict(value = "blogReport", allEntries = true)
+    })
     public void batchDelete(List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
         // 批量查询后按文章聚合评论数减量，避免循环内逐条查询与逐次递减
         Map<Long, Integer> decrementByArticle = new HashMap<>();
+        Set<Long> selectedIds = new HashSet<>(ids);
         for (ArticleComments comment : articleCommentMapper.getByIds(ids)) {
-            if (comment.getArticleId() == null) {
+            // 根评论的级联删除已统计全部已审核回复，与勾选顺序无关。
+            boolean root = comment.getRootId() == null || comment.getRootId() == 0;
+            if (comment.getArticleId() == null || (!root && selectedIds.contains(comment.getRootId()))) {
                 continue;
             }
             // 如果是根评论，级联删除所有子评论
-            if (comment.getRootId() == null || comment.getRootId() == 0) {
+            if (root) {
                 // 只对已审核的子评论减少评论数
                 Integer approvedChildCount = articleCommentMapper.countApprovedByRootId(comment.getId());
                 if (approvedChildCount != null && approvedChildCount > 0) {
