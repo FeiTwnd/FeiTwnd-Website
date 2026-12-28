@@ -24,7 +24,7 @@
             <if test="logoUrl != null">logo_url = #{logoUrl},</if>
             <if test="content != null">content = #{content},</if>
             <if test="startDate != null">start_date = #{startDate},</if>
-            <if test="endDate != null">end_date = #{endDate},</if>
+            end_date = #{endDate,jdbcType=DATE},
             <if test="isVisible != null">is_visible = #{isVisible},</if>
             <if test="updateTime != null">update_time = #{updateTime}</if>
         </set>
