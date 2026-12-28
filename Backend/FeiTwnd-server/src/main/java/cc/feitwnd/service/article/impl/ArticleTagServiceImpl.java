@@ -65,11 +65,16 @@ public class ArticleTagServiceImpl implements ArticleTagService {
      */
     @Caching(evict = {
             @CacheEvict(value = "articleTags", allEntries = true),
-            @CacheEvict(value = "blogReport", allEntries = true)
+            @CacheEvict(value = "blogReport", allEntries = true),
+            @CacheEvict(value = "articleList", allEntries = true),
+            @CacheEvict(value = "articleDetail", allEntries = true)
     })
     @Transactional
     public void batchDelete(List<Long> ids) {
-        // 先删除关联关系中涉及这些标签的记录
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+        articleTagMapper.batchDeleteRelationsByTagIds(ids);
         articleTagMapper.batchDelete(ids);
     }
 

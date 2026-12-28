@@ -33,9 +33,11 @@
     </select>
 
     <insert id="batchInsertRelations">
-        insert into article_tag_relations (article_id, tag_id) values
-        <foreach collection="tagIds" item="tagId" separator=",">
-            (#{articleId}, #{tagId})
+        <!-- 编辑期间标签可能已被删除，只关联仍存在的标签。 -->
+        insert into article_tag_relations (article_id, tag_id)
+        select #{articleId}, id from article_tags where id in
+        <foreach collection="tagIds" item="tagId" open="(" separator="," close=")">
+            #{tagId}
         </foreach>
     </insert>
 
@@ -54,4 +56,10 @@
         order by t.id
     </select>
 
+    <delete id="batchDeleteRelationsByTagIds">
+        delete from article_tag_relations where tag_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
 </mapper>

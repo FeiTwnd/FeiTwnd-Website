@@ -13,6 +13,8 @@ import java.util.List;
 @Mapper
 public interface ArticleCommentMapper {
 
+    void batchDeleteByArticleIds(List<Long> ids);
+
     /**
      * 保存评论
      * @param articleComments
@@ -103,13 +105,13 @@ public interface ArticleCommentMapper {
     /**
      * 统计总评论数
      */
-    @Select("select count(*) from article_comments")
+    @Select("select count(*) from article_comments c join articles a on a.id = c.article_id")
     Integer countTotal();
 
     /**
      * 统计待审核评论数
      */
-    @Select("select count(*) from article_comments where is_approved = 0")
+    @Select("select count(*) from article_comments c join articles a on a.id = c.article_id where c.is_approved = 0")
     Integer countPending();
 
     /**

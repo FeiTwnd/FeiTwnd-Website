@@ -4,9 +4,12 @@ import cc.feitwnd.dto.ArticleDTO;
 import cc.feitwnd.entity.ArticleComments;
 import cc.feitwnd.entity.Articles;
 import cc.feitwnd.mapper.ArticleCommentMapper;
+import cc.feitwnd.mapper.ArticleLikeMapper;
 import cc.feitwnd.mapper.ArticleMapper;
+import cc.feitwnd.mapper.ArticleTagMapper;
 import cc.feitwnd.service.article.impl.ArticleCommentServiceImpl;
 import cc.feitwnd.service.article.impl.ArticleServiceImpl;
+import cc.feitwnd.service.article.impl.ArticleTagServiceImpl;
 import cc.feitwnd.service.async.SummaryBackfillAsyncService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,10 +27,13 @@ import static org.mockito.Mockito.*;
 class ArticleServiceRegressionTest {
     @Mock ArticleMapper articles;
     @Mock ArticleCommentMapper comments;
+    @Mock ArticleLikeMapper likes;
+    @Mock ArticleTagMapper tags;
     @Mock SummaryBackfillAsyncService summaries;
 
     @InjectMocks ArticleServiceImpl articleService;
     @InjectMocks ArticleCommentServiceImpl commentService;
+    @InjectMocks ArticleTagServiceImpl tagService;
 
     @Test
     void newDraftReturnsGeneratedIdWithoutSchedulingSummary() {
@@ -80,5 +86,20 @@ class ArticleServiceRegressionTest {
 
         verify(comments).subtractCommentCount(3L, 2);
         verify(comments).deleteByRootId(1L);
+    }
+
+    @Test
+    void articleAndTagDeletesRemoveDependentRows() {
+        var articleIds = List.of(1L, 2L);
+        articleService.batchDelete(articleIds);
+        verify(comments).batchDeleteByArticleIds(articleIds);
+        verify(likes).batchDeleteByArticleIds(articleIds);
+        verify(tags).batchDeleteRelationsByArticleIds(articleIds);
+        verify(articles).batchDelete(articleIds);
+
+        var tagIds = List.of(3L);
+        tagService.batchDelete(tagIds);
+        verify(tags).batchDeleteRelationsByTagIds(tagIds);
+        verify(tags).batchDelete(tagIds);
     }
 }

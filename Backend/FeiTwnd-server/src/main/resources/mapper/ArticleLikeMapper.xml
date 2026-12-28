@@ -7,4 +7,10 @@
         insert into article_likes (article_id, visitor_id, like_time)
         values (#{articleId}, #{visitorId}, #{likeTime})
     </insert>
+    <delete id="batchDeleteByArticleIds">
+        delete from article_likes where article_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
 </mapper>

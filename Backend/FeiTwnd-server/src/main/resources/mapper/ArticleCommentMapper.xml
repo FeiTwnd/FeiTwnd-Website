@@ -18,7 +18,7 @@
 
     <select id="pageQuery" resultType="cc.feitwnd.entity.ArticleComments">
         select c.*, a.title as article_title from article_comments c
-        left join articles a on c.article_id = a.id
+        inner join articles a on c.article_id = a.id
         <where>
             <if test="articleId != null">
                 and c.article_id = #{articleId}
@@ -101,4 +101,10 @@
         where id = #{id}
     </update>
 
+    <delete id="batchDeleteByArticleIds">
+        delete from article_comments where article_id in
+        <foreach collection="list" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
 </mapper>

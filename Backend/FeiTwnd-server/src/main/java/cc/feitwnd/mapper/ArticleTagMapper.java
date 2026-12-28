@@ -12,6 +12,8 @@ import java.util.List;
 @Mapper
 public interface ArticleTagMapper {
 
+    void batchDeleteRelationsByTagIds(List<Long> ids);
+
     /**
      * 获取所有标签
      */
@@ -21,7 +23,7 @@ public interface ArticleTagMapper {
     /**
      * 根据文章ID获取标签ID列表
      */
-    @Select("select tag_id from article_tag_relations where article_id = #{articleId}")
+    @Select("select r.tag_id from article_tag_relations r join article_tags t on t.id = r.tag_id where r.article_id = #{articleId}")
     List<Long> getTagIdsByArticleId(Long articleId);
 
     /**

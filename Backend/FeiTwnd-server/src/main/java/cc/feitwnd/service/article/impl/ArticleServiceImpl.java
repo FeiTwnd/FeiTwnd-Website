@@ -8,6 +8,8 @@ import cc.feitwnd.entity.ArticleTags;
 import cc.feitwnd.entity.Articles;
 import cc.feitwnd.entity.RssSubscriptions;
 import cc.feitwnd.exception.ArticleException;
+import cc.feitwnd.mapper.ArticleCommentMapper;
+import cc.feitwnd.mapper.ArticleLikeMapper;
 import cc.feitwnd.mapper.ArticleMapper;
 import cc.feitwnd.mapper.ArticleTagMapper;
 import cc.feitwnd.mapper.RssSubscriptionMapper;
@@ -54,6 +56,12 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Autowired
     private ArticleTagMapper articleTagMapper;
+
+    @Autowired
+    private ArticleCommentMapper articleCommentMapper;
+
+    @Autowired
+    private ArticleLikeMapper articleLikeMapper;
 
     @Autowired
     private AsyncEmailService asyncEmailService;
@@ -239,9 +247,15 @@ public class ArticleServiceImpl implements ArticleService {
             @CacheEvict(value = "articleList", allEntries = true),
             @CacheEvict(value = "articleDetail", allEntries = true),
             @CacheEvict(value = "articleArchive", allEntries = true),
-            @CacheEvict(value = "blogReport", allEntries = true)
+            @CacheEvict(value = "blogReport", allEntries = true),
+            @CacheEvict(value = "articleTags", allEntries = true)
     })
     public void batchDelete(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+        articleCommentMapper.batchDeleteByArticleIds(ids);
+        articleLikeMapper.batchDeleteByArticleIds(ids);
         articleTagMapper.batchDeleteRelationsByArticleIds(ids);
         articleMapper.batchDelete(ids);
     }
