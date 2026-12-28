@@ -15,7 +15,9 @@ const pageSize = 10
 const loading = ref(false)
 const searchKeyword = ref('')
 
+let latestRequest = 0
 const loadArticles = async () => {
+  const requestId = ++latestRequest
   loading.value = true
   try {
     let res
@@ -24,13 +26,16 @@ const loadArticles = async () => {
     } else {
       res = await getArticlePage(page.value, pageSize)
     }
+    if (requestId !== latestRequest) return
     const d = res.data.data
     articles.value = d.records ?? []
     total.value = d.total ?? 0
   } catch {
+    if (requestId !== latestRequest) return
     articles.value = []
+    total.value = 0
   } finally {
-    loading.value = false
+    if (requestId === latestRequest) loading.value = false
   }
 }
 
