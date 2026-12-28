@@ -102,13 +102,22 @@ const loadArticle = async (slug) => {
     if (article.value.viewCount != null)
       items.push({ icon: 'icon-eye', text: `${article.value.viewCount} 浏览` })
     if (article.value.commentCount != null)
-      items.push({ icon: 'icon-pinglun', text: `${article.value.commentCount} 评论` })
+      items.push({
+        icon: 'icon-pinglun',
+        text: `${article.value.commentCount} 评论`
+      })
     if (article.value.categoryName)
       items.push({ icon: 'icon-folder', text: article.value.categoryName })
     if (article.value.wordCount)
-      items.push({ icon: 'icon-guidang', text: `${article.value.wordCount} 字` })
+      items.push({
+        icon: 'icon-guidang',
+        text: `${article.value.wordCount} 字`
+      })
     if (article.value.readingTime)
-      items.push({ icon: 'icon-time', text: `${article.value.readingTime} 分钟` })
+      items.push({
+        icon: 'icon-time',
+        text: `${article.value.readingTime} 分钟`
+      })
     articleMeta.value = items
     loadComments()
     checkLike()

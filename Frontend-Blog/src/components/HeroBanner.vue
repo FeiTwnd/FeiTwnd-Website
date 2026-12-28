@@ -12,7 +12,7 @@ const props = defineProps({
   coverImage: { type: String, default: '' },
   /** 文章标题 */
   title: { type: String, default: '' },
-  /** 结构化 meta 信息（[{ icon, text }]），以文本渲染，避免拼接 HTML */
+  /** 文本或带图标的 meta 信息（{ icon, text }），以文本渲染，避免拼接 HTML */
   metaItems: { type: Array, default: () => [] },
   /** 纯文本 meta 信息（分类/标签等简单页面使用） */
   meta: { type: String, default: '' }
@@ -48,7 +48,7 @@ const bgImage = computed(() => {
             <span v-if="index > 0" class="meta-dot">·</span>
             <span class="meta-item">
               <i v-if="item.icon" class="iconfont" :class="item.icon" />
-              {{ item.text }}
+              {{ typeof item === 'string' ? item : item.text }}
             </span>
           </template>
         </p>
