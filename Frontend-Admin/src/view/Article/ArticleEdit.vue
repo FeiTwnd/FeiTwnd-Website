@@ -112,48 +112,44 @@ const insertEditorEmoji = (char) => {
 }
 
 /* ---- AI 纠错 ---- */
-/**
- * 应用 AI 纠错结果：将用户确认后的内容替换编辑器中的 Markdown，
- * 并同步更新 HTML；替换后刷新快照，避免被误判为未保存
- * @param {string} corrected 用户确认后的完整 Markdown 内容
- */
 const applyAiCorrection = (corrected) => {
   form.value.contentMarkdown = corrected
-  takeSnapshot()
   ElMessage.success('AI 纠错内容已应用')
 }
 
 /* ---- 保存 / 发布 ---- */
-const isSaved = ref(false)
-const handleSave = async (
-  isPublished,
-  { redirectAfterSave = isPublished === 1 } = {}
-) => {
-  if (!form.value.title.trim()) return ElMessage.warning('请输入文章标题')
-  if (!form.value.slug.trim())
-    return ElMessage.warning('请输入 URL 标识 (Slug)')
-  if (!form.value.contentMarkdown.trim())
-    return ElMessage.warning('请输入文章内容')
-  if (!form.value.categoryId) return ElMessage.warning('请选择文章分类')
-  if (saving.value) return
+const validateArticle = () => {
+  if (!form.value.title.trim()) return '请输入文章标题'
+  if (!form.value.slug.trim()) return '请输入 URL 标识 (Slug)'
+  if (!form.value.contentMarkdown.trim()) return '请输入文章内容'
+  if (!form.value.categoryId) return '请选择文章分类'
+}
+
+const handleSave = async (isPublished) => {
+  if (saving.value) return false
+  const warning = validateArticle()
+  if (warning) {
+    ElMessage.warning(warning)
+    return false
+  }
   saving.value = true
   try {
-    form.value.isPublished = isPublished
-    // 勾选AI生成摘要时：本地保留用户手写摘要（取消勾选可恢复），但发布时不传递，交给后端异步生成
-    const payload = { ...form.value }
+    // 只将本次提交的内容标记为已保存，保留请求期间继续输入的修改。
+    const submitted = snapshot()
+    const payload = { ...form.value, isPublished }
     if (isPublished === 1 && form.value.aiGenerateSummary) {
       payload.summary = ''
     }
     await articleStore.saveArticle(payload)
-    isSaved.value = isPublished === 1 && redirectAfterSave
-    takeSnapshot()
+    form.value.isPublished = isPublished
+    initialSnapshot.value = submitted
     ElMessage.success(isPublished ? '发布成功' : '保存草稿成功')
     if (isPublished === 1 && form.value.aiGenerateSummary) {
       ElMessage.info('AI 摘要生成中，稍后刷新页面可见')
     }
-    if (redirectAfterSave) {
-      router.push('/article/list')
-    }
+    if (hasUnsavedChanges()) return false
+    if (isPublished) router.push('/article/list')
+    return true
   } catch (error) {
     if (error?.response?.status === 401) {
       ElMessage.warning('登录已过期，请重新登录')
@@ -170,15 +166,14 @@ const handleSave = async (
 const onKeydownSave = (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     e.preventDefault()
-    handleSave(0, { redirectAfterSave: false })
+    handleSave(0)
   }
 }
 
 /* ---- 内容变更检测 & 离开提示 ---- */
 const initialSnapshot = ref('')
-const hasUnsavedChanges = () => {
-  if (isSaved.value) return false
-  const current = JSON.stringify({
+const snapshot = () =>
+  JSON.stringify({
     title: form.value.title,
     slug: form.value.slug,
     summary: form.value.summary,
@@ -187,20 +182,8 @@ const hasUnsavedChanges = () => {
     tagIds: form.value.tagIds,
     contentMarkdown: form.value.contentMarkdown
   })
-  return current !== initialSnapshot.value
-}
 
-const takeSnapshot = () => {
-  initialSnapshot.value = JSON.stringify({
-    title: form.value.title,
-    slug: form.value.slug,
-    summary: form.value.summary,
-    coverImage: form.value.coverImage,
-    categoryId: form.value.categoryId,
-    tagIds: form.value.tagIds,
-    contentMarkdown: form.value.contentMarkdown
-  })
-}
+const hasUnsavedChanges = () => snapshot() !== initialSnapshot.value
 
 onBeforeRouteLeave(async () => {
   if (!hasUnsavedChanges()) return true
@@ -212,8 +195,7 @@ onBeforeRouteLeave(async () => {
       type: 'warning'
     })
     // 用户点击保存草稿
-    await handleSave(0, { redirectAfterSave: false })
-    return true
+    return await handleSave(0)
   } catch (action) {
     if (action === 'cancel') {
       // 用户点击不保存，直接离开
@@ -227,7 +209,7 @@ onBeforeRouteLeave(async () => {
 onMounted(async () => {
   window.addEventListener('keydown', onKeydownSave)
 
-  takeSnapshot()
+  initialSnapshot.value = snapshot()
 
   // 探测后端 AI 模块能力：未打包或未启用时自动隐藏"AI 生成摘要"开关
   const aiStatus = await getAiStatus()
@@ -249,8 +231,8 @@ onMounted(async () => {
         isPublished: res.isPublished ?? 0
       })
     }
+    initialSnapshot.value = snapshot()
   }
-  takeSnapshot()
 })
 
 onBeforeUnmount(() => {
